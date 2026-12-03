@@ -2919,7 +2919,7 @@
             return new Promise(resolve => setTimeout(resolve, ms));
         }
 
-        const COMPRESS_THRESHOLD = FloatExp.pow2(-40);
+        const COMPRESS_THRESHOLD = FloatExp.pow2(-52);
 
         async function* getReferenceOrbitMPFR(C, radius, iterations, precisionBits) {
             let Z = new DeepComplex(0, 0),
@@ -3035,7 +3035,7 @@
             return result;
         }
 
-        const COMPRESS_THRESHOLD_FLOATEXP = new FloatExp(FloatExp.pow2(-40));
+        const COMPRESS_THRESHOLD_FLOATEXP = new FloatExp(FloatExp.pow2(-52));
 
         async function* getReferenceOrbitFEMPFR(C, radius, iterations, precisionBits) {
 
@@ -4212,7 +4212,7 @@
                 while (i < maxIter) {
                     const jn = 3 * (j + 1);
                     const zeN = refZ[jn + 2];
-                    if (ZE > -400 && ZE < 400 && zeN > -400 && zeN < 400) {
+                    if (ZE > -520 && ZE < 400 && zeN > -520 && zeN < 400) {
                         // ---------- fast: everything in doubles ----------
                         const zs = TBL[ZE + 1074];
                         const tr = ZR * zs + zcR, ti = ZI * zs + zcI;                  // Z + z
