@@ -1,0 +1,2113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f5fb"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121119"><title>Relay, Acoustic file transfer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5fb;color:#201e32;font:15px/1.5 'Segoe UI',system-ui,sans-serif;--primary:#5d43c4;--muted:#686579;--border:#e3e0ee}button,a,input,select{font:inherit}button,a{color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:0;background:transparent;font-weight:600;border-radius:40px;min-height:44px;padding:0 17px;transition:background .18s,box-shadow .18s}button:enabled:hover,a:hover{background:#ece8f9}button:active{transform:scale(.985)}button:disabled{cursor:default;opacity:.48}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #997bea;outline-offset:3px}[hidden]{display:none!important}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.icon{width:44px;padding:0}.shell{width:min(1160px,92%);margin:auto}header,header>div,.line,.brand,.pills,.stats,.actions,footer{display:flex;align-items:center}header,.line,footer{justify-content:space-between}header{padding:24px 0}.brand{gap:11px;font-size:25px;letter-spacing:-1px;font-weight:700}.logo{background:var(--primary);color:white;width:42px;height:42px;display:grid;place-items:center;border-radius:15px}.logo svg{width:29px;height:29px;stroke-width:2.4}header>div{gap:16px}.badge{display:inline-flex;align-items:center;gap:8px;color:#4a4760;background:#eae8f2;border-radius:30px;padding:7px 14px;font-size:13px;font-weight:550}.dot{width:8px;height:8px;background:#158872;border-radius:50%}h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.045em;line-height:1.15;font-weight:600}h2{font-size:20px;letter-spacing:-.5px;font-weight:600}.lead{margin:32px 0 30px}.lead p,p,small,footer{color:var(--muted)}.lead p{margin-top:10px;font-size:16px}main{display:grid;grid-template-columns:minmax(0, .84fr) minmax(0,1.16fr);gap:22px}.card{min-width:0;padding:25px;background:white;border-radius:30px;box-shadow:0 2px 4px #2b245008,0 7px 25px #38286807;border:1px solid #ebe9f3;display:flex;flex-direction:column}.drop{position:relative;width:100%;padding:24px 14px;min-height:202px;border:1.6px dashed #b4a7db;border-radius:22px;flex-direction:column;background:#faf9ff;gap:5px}.drop.drag,.drop:enabled:hover{background:#f0ebff;border-color:var(--primary)}.drop strong{font-weight:600;font-size:17px;overflow-wrap:anywhere;max-width:100%}.drop span{font-size:13px;color:var(--muted);font-weight:400}.drop b{color:var(--primary)}.drop .art{width:106px;height:82px;margin-bottom:7px}.options{margin:21px 0;gap:12px}.options select{padding:9px 12px;border-radius:12px;background:#fff;border:1px solid #c8c3d7;color:#37324a;max-width:65%;min-height:44px}.actions{gap:10px;margin-top:auto}.primary,.primary:enabled:hover,a.primary:hover{background:var(--primary);color:white;min-height:52px;flex:1}.primary:enabled:hover{background:#4a32ab;box-shadow:0 4px 12px #4530bb30}.primary:disabled{opacity:1;background:#e8e5ef;color:#858194}.stop,.stop:enabled:hover{background:#ffe3e0;color:#aa2525}.status{margin-top:19px;font-size:13px;gap:10px;overflow-wrap:anywhere}.status span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}progress{width:100%;appearance:none;height:6px;border:none;border-radius:9px;background:#eae6f8;overflow:hidden;display:block;margin:10px 0 0}progress::-webkit-progress-bar{background:#eae6f8}progress::-webkit-progress-value{background:var(--primary);border-radius:8px}progress::-moz-progress-bar{background:var(--primary)}.monitor{padding:12px;gap:5px}.display{position:relative;flex:1;min-height:342px;background:#111128;border-radius:22px;overflow:hidden;color:#f9f8ff;isolation:isolate}.display canvas{position:absolute;width:100%;height:100%;inset:0;z-index:-1}.display .line{padding:20px 20px 0;gap:6px}.display h2{font-size:18px}.live{font:600 12px/1.4 'Segoe UI',system-ui,sans-serif;letter-spacing:.6px;color:#bdb6e8;display:flex;align-items:center;gap:8px}.live:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}.live.on{color:#74f5d7}.pills{gap:5px;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#272643e8;border:1px solid #494762;padding:4px;border-radius:30px}.pills button{min-height:36px;font-size:13px;color:#d0cce7;font-weight:500;padding:0 14px}.pills button:hover{background:#423e61}.pills [aria-pressed=true],.pills [aria-pressed=true]:hover{background:#dcd4ff;color:#38267d}.stats{padding:15px 8px 14px;justify-content:space-between}.stats>div{display:grid;gap:5px;text-align:center;flex:1;border-right:1px solid var(--border)}.stats>div:last-child{border:none}.stats small{font-size:12px}.stats strong{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.note{background:#eeebf9;border-radius:18px;padding:16px 19px;display:flex;align-items:flex-start;gap:12px;margin:22px 0;color:#51496d;font-size:14px}.note svg{color:#6952ba}.note p{color:inherit}footer{font-size:12px;padding:0 3px 32px;gap:10px;flex-wrap:wrap}dialog{border:none;border-radius:26px;color:inherit;max-width:min(92%,480px);padding:28px}dialog::backdrop{background:#16102670}dialog p{margin:14px 0}dialog button{color:var(--primary)}.error{color:#ac2b2b}
+@media(max-width:840px){.shell{width:min(94%,620px)}main{grid-template-columns:1fr;gap:16px}.lead{margin:18px 0 24px}.lead p{font-size:15px}.drop{min-height:177px;padding:16px}.options{margin:16px 0}.display{min-height:320px}header{padding:18px 0}}@media(max-width:500px){.shell{width:calc(100% - 28px)}header>div{gap:4px}.card{padding:16px;border-radius:24px}.monitor{padding:8px}.stats{padding:12px 0}.stats strong{font-size:14px}.stats small{font-size:11px}.display{min-height:288px}.display .line{padding:16px 14px}.pills button{padding:0 10px;font-size:12px}.options{font-size:14px}.badge{font-size:12px;padding:6px 10px}.actions button{font-size:14px}.note{font-size:13px}h1{font-size:32px}.brand{font-size:22px}}@media(max-width:365px){.actions{flex-wrap:wrap}.actions button{width:100%;flex:auto}.pills button{padding:0 7px}.options{flex-wrap:wrap}.options select{max-width:100%}}
+</style><style>
+.tabs{display:flex;gap:4px;padding:5px;background:#f2eff9;border-radius:32px;margin-bottom:18px}.tabs button{flex:1}.tabs button[aria-pressed=true]{color:#482f9d;background:#e1d9ff}.drop{min-height:163px;padding:13px}.drop .art{height:62px}.settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.settings label,.field{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--muted)}select,input[type=number]{padding:9px 10px;color:#292338;background:white;border:1px solid #d3cce6;border-radius:13px;min-width:0;width:100%;min-height:42px;font:inherit;font-size:14px}details{margin-bottom:16px}summary{cursor:pointer;color:var(--primary);font-weight:550;font-size:14px;padding:6px 0}.actions{margin-top:auto}.secondary{border:1px solid #d1cbe4;min-height:52px;color:#5634af}.receiveBox{background:#f6f4fd;border-radius:20px;padding:18px;margin:0 0 14px}.receiveBox svg{width:40px;height:40px;color:var(--primary)}.receiveBox p{margin:7px 0 0;font-size:14px}.results{margin-top:14px;display:grid;gap:12px}.result{border-radius:16px;padding:15px;background:#f3efff;overflow-wrap:anywhere}.result p{font-size:13px;margin:5px 0}.result a.icon{flex:none;background:var(--primary);color:white}.result a.icon:hover{background:#482f9d}.result .line{gap:8px}.result strong{flex:1;min-width:0}.result button{padding:0 8px;min-height:32px}.diagnostics{padding:4px 14px 8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.diagnostics div{background:#f5f3fa;border-radius:13px;display:grid;padding:9px 12px;font-size:13px}.diagnostics b{font-weight:550;overflow-wrap:anywhere}.monitor{align-self:start}.display{min-height:372px}.link{color:var(--primary);font-size:13px;padding:0 6px}.field{margin:10px 0}.status{margin-top:13px}.log{font-size:12px;font-variant-numeric:tabular-nums;margin:0 14px 10px;overflow-wrap:anywhere}.stats strong{font-size:15px}.stats{padding:12px 4px}#message{line-height:1.4}#volume{accent-color:var(--primary);width:100%}@media(max-width:500px){.display{min-height:285px}.diagnostics{padding:2px 3px 6px}.diagnostics div{padding:8px}.stats strong{font-size:13px}.secondary{padding:0 10px}.settings{gap:9px}.drop{min-height:140px}.drop .art{height:53px}}
+</style><style>.tuning{margin:10px 12px 0;gap:5px;flex-wrap:wrap;font-size:13px;color:#59458a;font-variant-numeric:tabular-nums}.settings input:invalid{border-color:#b32033}.log:empty{display:none}.lead{margin:14px 0 22px}.drop{min-height:135px}.drop .art{height:54px}.settings{margin:12px 0}.stats strong{overflow-wrap:anywhere}.status{gap:4px}</style><style>.shell{padding-bottom:24px}.card:has(#rx:not([hidden])){align-self:start}.results{margin:16px 0}.results:empty{margin:0 0 20px}</style><style>
+.monitor .pills{width:min(312px,calc(100% - 16px));gap:3px;bottom:12px}
+.monitor .pills button{padding:0;min-width:0;min-height:42px;flex:1}.pills svg{width:20px;height:20px}
+#packetView{position:absolute;inset:54px 18px 74px;display:flex;flex-direction:column;gap:8px;min-width:0}
+#packetView{container-type:inline-size;--mono:Consolas,"Cascadia Mono","SFMono-Regular",Menlo,"Liberation Mono","Courier New",monospace}
+@container (max-width:420px){#packetView #packetFields{flex-wrap:nowrap;scrollbar-width:thin;scrollbar-color:#686587 transparent}#packetFields button{flex:none;white-space:nowrap;overflow:hidden}}
+#packetFields{display:flex;flex-wrap:wrap;gap:5px;max-height:40%;overflow:auto;flex:none}
+#packetFields button{padding:4px 9px;min-height:27px;font-size:12px;font-weight:500;color:var(--ink);background:#343354;max-width:100%;overflow-wrap:anywhere}
+#packetFields button:hover,#packetFields button[aria-pressed=true]{color:#131428;background:var(--ink)}
+#hexDump{flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#686587 transparent;min-height:0;display:grid;grid-template-columns:4ch repeat(16,minmax(0,1fr));align-content:start;font:14px/1.65 var(--mono);font-variant-numeric:tabular-nums;font-variant-ligatures:none;text-align:center}
+#hexDump span{color:var(--ink)}#hexDump .selected{color:white;text-decoration:underline 2px var(--ink);text-underline-offset:3px}
+#hexDump .offset{color:#a6a3c2;text-align:left}#hexDump .half{display:none}
+@container (max-width:420px){#hexDump{grid-template-columns:4ch repeat(8,minmax(0,1fr))}#hexDump .half{display:block}}
+.display.packet canvas{visibility:hidden}.display.packet{background:linear-gradient(145deg,#12132e,#212043)}
+@media(max-width:560px){#packetView{inset:51px 12px 72px}.monitor .pills button{min-height:38px}.monitor .pills{gap:1px}.display #viewName{font-size:16px}}
+@media (prefers-color-scheme:dark){
+    :root{color-scheme:dark}
+    body{--primary:#c5b5ff;--muted:#c4bed2;--border:#413d50;background:#121119;color:#f0edf8}
+    .card{background:#1d1b26;border-color:#363243;box-shadow:0 5px 20px #0002}
+    .tabs,.diagnostics div{background:#292634}
+    .tabs button[aria-pressed=true],.tabs button[aria-pressed=true]:hover{background:#4b3b75;color:#ede5ff}
+    .drop{background:#242031;border-color:#8273a9}
+    .drop.drag,.drop:enabled:hover{background:#332a4a;border-color:var(--primary)}
+    select,input[type=number]{background:#25222f;color:#f0edf8;border-color:#615b71}
+    input::placeholder{color:#b9b2c8}
+    button:enabled:hover,a:hover{background:#393349}
+    .secondary{border-color:#756c8c;color:var(--primary)}
+    .logo,.primary,.result a.icon{background:var(--primary);color:#29165a}
+    .primary:enabled:hover,.result a.icon:hover{background:#d6cbff;color:#29165a;box-shadow:none}
+    .primary:disabled{background:#363241;color:#ada7ba}
+    .secondary:disabled{opacity:.65}
+    .stop,.stop:enabled:hover{background:#65323a;color:#ffdadb}
+    .error{color:#ffb4b2}.settings input:invalid{border-color:#ffb4b2}
+    .result{background:#302941}.tuning{color:#d1c4fa}
+    progress,progress::-webkit-progress-bar{background:#514660}
+    .pills button:enabled:hover{background:#423e61}
+    .pills button[aria-pressed=true]:enabled:hover{background:#dcd4ff}
+}
+</style></head><body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 11v2m4-7v12m4-15v18m4-13v8m4-11v14m4-9v4"/></symbol>
+
+
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+</defs></svg>
+<div class="shell"><header><div class="brand"><div class="logo"><svg><use href="#wave"/></svg></div>Relay</div></header>
+
+<div class="lead"><h1>Acoustic file transfer</h1></div>
+<main><section class="card" aria-label="Transfer controls">
+<div class="tabs"><button id="send" aria-pressed="true">Send</button><button id="receive" aria-pressed="false">Receive</button></div>
+<div id="tx">
+<input type="file" hidden id="pick"><button class="drop" id="drop">
+<svg class="art" viewBox="0 0 112 82" stroke="none" style="stroke:none"><ellipse cx="56" cy="74" rx="40" ry="5" fill="#e9e2fc"/><path fill="#b3a0f5" d="M14 23Q14 16 21 16H43L52 25H90Q98 25 98 33V65Q98 72 91 72H21Q14 72 14 65Z"/><g transform="rotate(9 60 35)"><rect x="37" y="6" width="46" height="54" rx="6" fill="#e4ddff"/><rect x="40" y="8" width="40" height="50" rx="5" fill="white"/><path d="M48 19H69M48 25H64" stroke="#aa98e9" stroke-width="3"/></g><path d="M13 37Q12 32 19 32H94Q101 32 100 39L96 66Q95 73 89 73H24Q18 73 17 66Z" fill="#7555d7"/><g style="color:#fff;stroke:currentColor;stroke-width:2;fill:none"><use href="#wave" x="40" y="36" width="32" height="32"/></g><path fill="#795bdb" d="M97 4l2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM8 45l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></svg>
+
+<strong id="filename">Drop a file here</strong><span id="detail">or <b>browse files</b> (64 MiB max)</span></button>
+<div class="settings"><label>Center frequency (Hz)<input id="frequency" type="number" inputmode="numeric" step="100" value="1800" min="1100" max="19100" required></label><label>Bandwidth<select id="bandwidth"></select></label><label>Modulation<select id="profile"><option>BPSK</option><option selected>QPSK</option><option>16-QAM</option><option>64-QAM</option><option>256-QAM</option></select></label><label>Error correction<select id="fec"><option>None</option><option>RS 8 parity</option><option>RS 16 parity</option><option>RS 32 parity</option><option>RS 64 parity</option><option>Conv 3/4</option><option>Conv 2/3</option><option selected>Conv 1/2</option></select></label></div>
+<details><summary>Fountain &amp; audio settings</summary><div class="settings"><label>Interleaving<select id="depth"><option selected>Off</option><option>4 symbols</option><option>8 symbols</option><option>16 symbols</option></select></label><label>Block size<select id="length"><option value="0">Automatic</option><option value="64">64 bytes</option><option value="96">96 bytes</option><option value="128">128 bytes</option><option value="255">255 bytes</option></select></label><label>Redundancy ×<input id="red" type="number" min="1" step="0.5" placeholder="Unlimited"></label><label>Volume <output id="level">65%</output><input type="range" id="volume" min="0" max="100" value="65"></label></div><small>Blank means continuous broadcast or 1.5× for WAV export.</small></details></div>
+<div id="rx" hidden><div class="line"><label for="mic">Microphone</label><button class="link" id="refresh">Refresh inputs</button></div><select id="mic"><option value="">System default</option></select><input type="file" id="recording" accept="audio/*,.wav" hidden><div class="results" id="results" aria-live="polite"></div></div>
+<div class="actions"><button class="primary" id="go" disabled><svg><use href="#wave"/></svg><span id="goLabel">Broadcast</span></button><button class="secondary" id="wav">Save WAV</button><button hidden class="primary stop" id="stop">■　Stop</button></div>
+<div class="line status"><span id="message" role="status">Choose a file to begin</span><span id="count"></span></div></section>
+<section class="card monitor" aria-label="Signal monitor"><div class="display"><canvas id="scope" aria-label="OFDM signal visualization"></canvas><div class="line"><h2 id="viewName">Spectrum</h2><span id="live" class="live">PREVIEW</span></div><div id="packetView" hidden><div id="packetFields"></div><div id="hexDump" tabindex="0" aria-label="Packet bytes in hexadecimal"></div></div>
+<div class="pills" role="group" aria-label="Signal monitor view"><button title="Spectrum" aria-label="Spectrum" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18v-4m4 4V8m5 10V3m5 15V9m4 9v-5"/></svg></button>
+<button title="Waterfall" aria-label="Waterfall" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h12m4 0h2M3 10h4m4 0h10M3 15h8m4 0h6M3 20h3m4 0h8"/></svg></button>
+<button title="Constellation" aria-label="Constellation" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20" opacity=".5"/><g fill="currentColor" stroke="none"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></g></svg></button>
+<button title="Channel response" aria-label="Channel response" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M5 10q3-10 6 0t6 0l4-4"/></svg></button>
+<button title="Impulse response" aria-label="Impulse response" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19h20M6 19V4m6 15V9m6 10v-5M4 6l2-2 2 2"/></svg></button>
+<button title="Packet preview" aria-label="Packet preview" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 5v5M8 14h2m4 0h2"/></svg></button></div></div>
+
+<div class="line tuning"><span id="tuned">1800 Hz</span><span id="spanHz">1800 Hz bandwidth</span></div><div class="stats"><div><small>Modulation</small><strong id="mod">QPSK</strong></div><div><small id="rateLabel">MSC rate</small><strong id="rate">—</strong></div><div><small>Elapsed</small><strong id="seconds">0:00</strong></div><div><small id="packetLabel">Droplets</small><strong id="packets">0</strong></div></div>
+<div class="diagnostics"><div><small>Coding</small><b id="coding">—</b></div><div><small>Interleaver</small><b id="delay">—</b></div><div><small id="qualityLabel">Source blocks</small><b id="quality">—</b></div></div><p class="log" id="log"></p></section></main>
+</div>
+<script>
+'use strict';
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+(function () {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x;
+        GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+})();
+
+function gfMul(a, b) {
+    return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+
+function gfDiv(a, b) {
+    if (a === 0) return 0;
+    return GF_EXP[(GF_LOG[a] + 255 - GF_LOG[b]) % 255];
+}
+
+class ReedSolomon {
+    constructor(parity) {
+        this.P = parity;
+        // 生成多项式 g(x) = ∏(x - α^i), i = 0..P-1，高次在前
+        let g = [1];
+        for (let i = 0; i < parity; i++) {
+            const next = new Array(g.length + 1).fill(0);
+            for (let j = 0; j < g.length; j++) {
+                next[j] ^= g[j];
+                next[j + 1] ^= gfMul(g[j], GF_EXP[i]);
+            }
+            g = next;
+        }
+        this.gen = g;
+    }
+
+    encode(msg) {
+        const P = this.P, gen = this.gen;
+        const par = new Array(P).fill(0);
+        for (let i = 0; i < msg.length; i++) {
+            const fb = msg[i] ^ par[0];
+            par.shift();
+            par.push(0);
+            if (fb !== 0) {
+                for (let j = 0; j < P; j++) par[j] ^= gfMul(gen[j + 1], fb);
+            }
+        }
+        return par;
+    }
+
+    // cw = 数据 + 校验。返回 { ok, errors, data }
+    decode(cw) {
+        const P = this.P, n = cw.length;
+        if (n <= P || n > 255) return { ok: false, errors: 0, data: null };
+        const r = cw.slice();
+
+        const S = new Array(P);
+        let clean = true;
+        for (let j = 0; j < P; j++) {
+            let s = 0;
+            const a = GF_EXP[j];
+            for (let i = 0; i < n; i++) s = gfMul(s, a) ^ r[i];
+            S[j] = s;
+            if (s) clean = false;
+        }
+        if (clean) return { ok: true, errors: 0, data: r.slice(0, n - P) };
+
+        // Berlekamp-Massey：求错误位置多项式 lam（低次在前）
+        let lam = [1], prev = [1], L = 0, m = 1, b = 1;
+        for (let k = 0; k < P; k++) {
+            let d = S[k];
+            for (let i = 1; i <= L; i++) d ^= gfMul(lam[i] || 0, S[k - i]);
+            if (d === 0) {
+                m++;
+            } else {
+                const t = lam.slice();
+                const coef = gfDiv(d, b);
+                while (lam.length < prev.length + m) lam.push(0);
+                for (let i = 0; i < prev.length; i++) lam[i + m] ^= gfMul(coef, prev[i]);
+                if (2 * L <= k) {
+                    L = k + 1 - L;
+                    prev = t;
+                    b = d;
+                    m = 1;
+                } else {
+                    m++;
+                }
+            }
+        }
+        if (L === 0 || L > (P >> 1)) return { ok: false, errors: 0, data: null };
+        for (let i = L + 1; i < lam.length; i++) if (lam[i]) return { ok: false, errors: 0, data: null };
+
+        // Chien 搜索
+        const errDeg = [];
+        for (let i = 0; i < n; i++) {
+            const xinv = GF_EXP[(255 - i) % 255];
+            let v = 0, xp = 1;
+            for (let j = 0; j <= L; j++) {
+                v ^= gfMul(lam[j], xp);
+                xp = gfMul(xp, xinv);
+            }
+            if (v === 0) errDeg.push(i);
+        }
+        if (errDeg.length !== L) return { ok: false, errors: 0, data: null };
+
+        // 误差值多项式 Ω(x) = S(x)Λ(x) mod x^P
+        const omega = new Array(P).fill(0);
+        for (let i = 0; i < P; i++) {
+            let v = 0;
+            for (let j = 0; j <= Math.min(i, L); j++) v ^= gfMul(lam[j], S[i - j]);
+            omega[i] = v;
+        }
+
+        // Forney
+        for (const i of errDeg) {
+            const X = GF_EXP[i];
+            const xinv = GF_EXP[(255 - i) % 255];
+            let om = 0, xp = 1;
+            for (let j = 0; j < P; j++) {
+                om ^= gfMul(omega[j], xp);
+                xp = gfMul(xp, xinv);
+            }
+            let dv = 0;
+            const xinv2 = gfMul(xinv, xinv);
+            xp = 1; // xinv^(j-1) 对奇数 j，从 j=1 开始 => xinv^0
+            for (let j = 1; j <= L; j += 2) {
+                dv ^= gfMul(lam[j], xp);
+                xp = gfMul(xp, xinv2);
+            }
+            if (dv === 0) return { ok: false, errors: 0, data: null };
+            const e = gfMul(X, gfDiv(om, dv));
+            r[n - 1 - i] ^= e;
+        }
+
+        // 复验校正子
+        for (let j = 0; j < P; j++) {
+            let s = 0;
+            const a = GF_EXP[j];
+            for (let i = 0; i < n; i++) s = gfMul(s, a) ^ r[i];
+            if (s) return { ok: false, errors: 0, data: null };
+        }
+        return { ok: true, errors: L, data: r.slice(0, n - P) };
+    }
+}
+
+const CC_PROFILES = {
+    1: { name: '3/4', P1: [1, 1, 0], P2: [1, 0, 1], depth: 64 },
+    2: { name: '2/3', P1: [1, 1], P2: [1, 0], depth: 56 },
+    3: { name: '1/2', P1: [1], P2: [1], depth: 48 }
+};
+const CC_G1 = 0x79;   // 0o171 = 1111001
+const CC_G2 = 0x5B;   // 0o133 = 1011011
+
+const CC_OUT = new Uint8Array(128);   // reg(7bit) -> (c1<<1)|c2
+(function () {
+    const par = x => { x ^= x >> 4; x ^= x >> 2; x ^= x >> 1; return x & 1; };
+    for (let reg = 0; reg < 128; reg++) {
+        CC_OUT[reg] = (par(reg & CC_G1) << 1) | par(reg & CC_G2);
+    }
+})();
+
+class ViterbiDecoder {
+    constructor(depth) {
+        this.depth = depth;
+        this.L = 256;
+        this.pm = new Int32Array(64).fill(1 << 20);
+        this.pm[0] = 0;
+        this.npm = new Int32Array(64);
+        this.surv = new Uint8Array(this.L * 64);
+        this.n = 0; // 已处理的网格步数
+    }
+
+    // r1, r2 取 0/1，2 表示该位被删余(擦除)
+    step(r1, r2) {
+        const pm = this.pm, npm = this.npm, surv = this.surv;
+        const base = (this.n % this.L) * 64;
+        let min = 1 << 30;
+        for (let ns = 0; ns < 64; ns++) {
+            const b = ns >> 5;
+            const s0 = (ns & 31) << 1, s1 = s0 | 1;
+            const o0 = CC_OUT[(b << 6) | s0], o1 = CC_OUT[(b << 6) | s1];
+            let m0 = pm[s0], m1 = pm[s1];
+            if (r1 !== 2) { m0 += (r1 !== (o0 >> 1)) ? 1 : 0; m1 += (r1 !== (o1 >> 1)) ? 1 : 0; }
+            if (r2 !== 2) { m0 += (r2 !== (o0 & 1)) ? 1 : 0; m1 += (r2 !== (o1 & 1)) ? 1 : 0; }
+            if (m1 < m0) { npm[ns] = m1; surv[base + ns] = 1; if (m1 < min) min = m1; }
+            else { npm[ns] = m0; surv[base + ns] = 0; if (m0 < min) min = m0; }
+        }
+        for (let s = 0; s < 64; s++) npm[s] -= min;
+        this.pm = npm;
+        this.npm = pm;
+        this.n++;
+    }
+
+    bestState() {
+        let best = 0, bm = this.pm[0];
+        for (let s = 1; s < 64; s++) if (this.pm[s] < bm) { bm = this.pm[s]; best = s; }
+        return best;
+    }
+
+    // 从当前最优状态回溯 depth 步，得到第 (n-depth) 步的输入比特
+    bitAt(depth) {
+        let st = this.bestState();
+        for (let k = 0; k < depth; k++) {
+            const x = this.surv[((this.n - 1 - k) % this.L) * 64 + st];
+            st = ((st & 31) << 1) | x;
+        }
+        return st >> 5;
+    }
+
+    // 已知第 tEnd 步结束时编码器处于全零状态：从那里回溯，取出第 from..to 步(含)的输入比特
+    flushRange(tEnd, from, to) {
+        const res = [];
+        let st = 0;
+        for (let k = tEnd; k >= from; k--) {
+            if (k <= to) res.push(st >> 5);
+            const x = this.surv[((k - 1) % this.L) * 64 + st];
+            st = ((st & 31) << 1) | x;
+        }
+        return res.reverse();
+    }
+}
+
+const FTN_SYNC = 0xD391A7C5;
+const FTN_VER = 1;
+const FTN_HDR = 12;             // 类型(1) FID(2) 大小(4) L(1) SEQ(4)
+const FTN_TYPE_DATA = 0, FTN_TYPE_INFO = 1;
+const FTN_DEFAULT_RED = 1.5;    // 渲染 WAV 时喷泉码的包数上限：1.5 倍总分包
+const FTN_DENSE_MAX = 64;       // k 不超过这个值时用“稠密随机组合”（几乎只需 k+2 个包）
+const FTN_GE_LIMIT = 1400;
+const FTN_SLICE_MS = 8;         // 剥皮连锁 / 高斯消元每片最长占用主线程的毫秒数（片间让出给界面 / 音频接收）
+// 片与片之间的让出用 MessageChannel 而不是 setTimeout：后台标签页里 setTimeout 会被限流到 ≥1 秒一次（长时间隐藏后甚至一分钟一次），
+// 一个要几十片的求解就会拖上几十秒；MessageChannel 不受这个限流。没有 MessageChannel 的环境退回 setTimeout。
+const ftnYield = (() => {
+    if (typeof MessageChannel === 'undefined') return cb => setTimeout(cb, 0);
+    const q = [], ch = new MessageChannel();
+    ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); };
+    if (ch.port1.unref) ch.port1.unref();
+    return cb => { q.push(cb); ch.port2.postMessage(0); };
+})();      // 高斯消元的最大未知块数
+
+const FTN_CRC_TABLE = (function () {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+    return t;
+})();
+
+function ftnCrc32(b, s, e) {
+    let c = 0xFFFFFFFF;
+    for (let i = s; i < e; i++) c = FTN_CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// 确定性伪随机数：发送端、接收端必须得到完全相同的序列
+function ftnRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function ftnHash(fid, seq) {
+    let h = Math.imul((fid ^ 0x9E3779B1) >>> 0, 0x85EBCA6B) ^ Math.imul((seq + 0x7F4A7C15) >>> 0, 0xC2B2AE35);
+    h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); h ^= h >>> 15;
+    return h >>> 0;
+}
+
+// 鲁棒孤子分布的累积分布（k 大时用）
+const ftnCdfCache = new Map();
+function ftnCdf(k) {
+    let cdf = ftnCdfCache.get(k);
+    if (cdf) return cdf;
+    const c = 0.03, delta = 0.1;
+    const S = Math.max(1, c * Math.log(k / delta) * Math.sqrt(k));
+    const pivot = Math.max(1, Math.min(k, Math.round(k / S)));
+    const mu = new Float64Array(k + 1);
+    let beta = 0;
+    for (let i = 1; i <= k; i++) {
+        const rho = i === 1 ? 1 / k : 1 / (i * (i - 1));
+        let tau = 0;
+        if (i < pivot) tau = S / (k * i);
+        else if (i === pivot) tau = S * Math.log(S / delta) / k;
+        mu[i] = rho + Math.max(0, tau);
+        beta += mu[i];
+    }
+    cdf = new Float64Array(k + 1);
+    let acc = 0;
+    for (let i = 1; i <= k; i++) { acc += mu[i] / beta; cdf[i] = acc; }
+    cdf[k] = 1;
+    ftnCdfCache.set(k, cdf);
+    return cdf;
+}
+
+// 第 seq 个水滴由哪些块异或而成
+function ftnNeighbors(fid, seq, k) {
+    const r = ftnRng(ftnHash(fid, seq));
+    if (k <= FTN_DENSE_MAX) {                        // 稠密：每块以 1/2 概率参与
+        const nb = [];
+        for (let j = 0; j < k; j++) if (r() < 0.5) nb.push(j);
+        if (!nb.length) nb.push(Math.floor(r() * k));
+        return nb;
+    }
+    const cdf = ftnCdf(k), u = r();
+    let lo = 1, hi = k;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cdf[mid] >= u) hi = mid; else lo = mid + 1; }
+    const d = lo;
+    const chosen = new Set(), out = [];             // Floyd 算法：均匀取 d 个不同的块
+    for (let j = k - d; j < k; j++) {
+        let t = Math.floor(r() * (j + 1));
+        if (chosen.has(t)) t = j;
+        chosen.add(t); out.push(t);
+    }
+    return out;
+}
+
+function ftnXor(dst, src) { for (let i = 0; i < dst.length; i++) dst[i] ^= src[i]; }
+
+// ---- 编码 ----
+class FountainEncoder {
+    constructor(bytes, L, fid) {
+        this.bytes = bytes;
+        this.L = L;
+        this.size = bytes.length;
+        this.k = Math.max(1, Math.ceil(this.size / L));
+        this.fid = fid & 0xFFFF;
+    }
+
+    block(j) {
+        const b = new Uint8Array(this.L);
+        const s = j * this.L;
+        b.set(this.bytes.subarray(s, Math.min(this.size, s + this.L)));
+        return b;
+    }
+
+    droplet(seq) {
+        const nb = ftnNeighbors(this.fid, seq, this.k);
+        const out = this.block(nb[0]);
+        for (let i = 1; i < nb.length; i++) ftnXor(out, this.block(nb[i]));
+        return out;
+    }
+}
+
+// ---- 解码 ----
+class FountainDecoder {
+    constructor(fid, k, L, size) {
+        this.fid = fid; this.k = k; this.L = L; this.size = size;
+        this.known = new Array(k).fill(null);
+        this.nKnown = 0;
+        this.seen = new Set();
+        this.received = 0;
+        this.adj = Array.from({ length: k }, () => []);
+        this.eqs = [];
+        this.done = false;
+        this.lastGE = 0;
+        this.solving = false;       // 高斯消元正分片进行中
+        this.peeling = false;       // 剥皮连锁正分片进行中
+        this.stack = [];
+        this.onDone = null;         // 异步解完时的回调
+    }
+
+    add(seq, payload) {
+        if (this.done || this.seen.has(seq)) return false;
+        this.seen.add(seq);
+        this.received++;
+        // 载荷按 32 位字存放（剥皮、消元里的异或都按字做，L=255 字节只需 64 次）
+        const val = new Uint32Array((this.L + 3) >>> 2);
+        new Uint8Array(val.buffer).set(payload.subarray(0, this.L));
+        const live = [];
+        for (const j of ftnNeighbors(this.fid, seq, this.k)) {
+            const kb = this.known[j];
+            if (kb) ftnXor(val, kb); else live.push(j);
+        }
+        if (live.length === 1) this._resolve(live[0], val);
+        else if (live.length > 1) {
+            const eq = { live, val, dead: false };
+            this.eqs.push(eq);
+            for (const j of live) this.adj[j].push(eq);
+        }
+        if (!this.done) this._maybeGE();
+        return true;
+    }
+
+    // 剥皮：一个块解出来后，连锁解出更多。连锁可能一口气解出上千块（水滴凑齐的最后一刻），
+    // 所以栈按 FTN_SLICE_MS 分片处理，片间把主线程还给界面；尚未处理完时新来的包照常入表，处理到时自然被连锁带上。
+    _resolve(j0, v0) {
+        this.stack.push([j0, v0]);
+        if (!this.peeling) this._drain(false);
+    }
+
+    _drain(async) {
+        const t0 = performance.now(), stack = this.stack;
+        let n = 0;
+        while (stack.length) {
+            if (this.done) { stack.length = 0; break; }
+            const [b, v] = stack.pop();
+            if (this.known[b]) continue;
+            this.known[b] = v; this.nKnown++;
+            for (const eq of this.adj[b]) {
+                if (eq.dead) continue;
+                const idx = eq.live.indexOf(b);
+                if (idx < 0) continue;
+                eq.live[idx] = eq.live[eq.live.length - 1]; eq.live.pop();
+                ftnXor(eq.val, v);
+                if (eq.live.length === 1) { eq.dead = true; stack.push([eq.live[0], eq.val]); }
+                else if (eq.live.length === 0) eq.dead = true;
+            }
+            this.adj[b] = [];
+            if ((++n & 7) === 0 && stack.length && performance.now() - t0 > FTN_SLICE_MS) {
+                this.peeling = true;
+                ftnYield(() => this._drain(true));
+                return;
+            }
+        }
+        this.peeling = false;
+        if (this.nKnown >= this.k && !this.done) {
+            this.done = true;
+            if (async && this.onDone) this.onDone();
+        }
+    }
+
+    // 剥皮卡住时，对剩余未知块做 GF(2) 高斯消元。
+    // 三点处理，避免卡住界面：
+    //  ① 分两步，避免“白算”：先只在位矩阵上消元（每行 u/32 个字）并记下行运算序列——秩不够就在这一步廉价地放弃，
+    //     不碰任何载荷；以前每次失败的尝试也要把 L 字节载荷异或个遍，成本和成功的一次一样大。
+    //  ② 确定可解后，再把记下的行运算作用到载荷上，按 32 位字异或（L=255 字节只需 64 次，而不是 255 次）。
+    //  ③ 整个求解是生成器，按约 8 ms 一片执行，片与片之间把主线程还给界面和音频接收；
+    //     开始时把方程快照下来，求解期间新来的包照常剥皮、不会影响正在进行的求解。
+    //     解完后 done 置位并回调 onDone（若在第一片内就解完，则同步完成，调用方照旧检查 done）。
+    _maybeGE() {
+        if (this.solving || this.peeling) return;        // 状态还没落定（剥皮 / 消元在分片进行）：别拿过期的未知数去算
+        const u = this.k - this.nKnown;
+        if (u <= 0 || u > FTN_GE_LIMIT) return;
+        const rows = this.eqs.filter(e => !e.dead);
+        if (rows.length < u) return;
+        if (rows.length < this.lastGE + Math.max(1, Math.floor(u * 0.03)) && this.k > FTN_DENSE_MAX) return;
+        this.lastGE = rows.length;
+        this._runJob(this._geJob(u, rows), false);
+    }
+
+    _runJob(job, async) {
+        const t0 = performance.now();
+        for (; ;) {
+            if (job.next().done) {
+                this.solving = false;
+                if (async && this.done && this.onDone) this.onDone();
+                return;
+            }
+            if (performance.now() - t0 > FTN_SLICE_MS) {
+                this.solving = true;
+                ftnYield(() => this._runJob(job, true));
+                return;
+            }
+        }
+    }
+
+    * _geJob(u, rows) {
+        const col = new Map(); let c = 0;
+        for (let j = 0; j < this.k; j++) if (!this.known[j]) col.set(j, c++);
+        const W = (u + 31) >>> 5, m = rows.length, L = this.L, Lw = (L + 3) >>> 2;
+        // 快照：位矩阵 + 载荷（32 位字）
+        const bits = rows.map(e => { const w = new Uint32Array(W); for (const j of e.live) { const cc = col.get(j); w[cc >>> 5] |= 1 << (cc & 31); } return w; });
+        const vals = rows.map(e => e.val.slice());
+        const ids = new Int32Array(m); for (let i = 0; i < m; i++) ids[i] = i;     // 当前第 i 行对应的原始行号（交换只动这张表）
+        let ops = new Int32Array(1 << 16), nOps = 0;
+        let rank = 0;
+        const pivotRow = new Int32Array(u).fill(-1);
+        // ---- ① 位矩阵消元 ----
+        for (let cc = 0; cc < u; cc++) {
+            const wi = cc >>> 5, mask = 1 << (cc & 31);
+            let p = -1;
+            for (let r = rank; r < m; r++) if (bits[r][wi] & mask) { p = r; break; }
+            if (p < 0) return;                       // 秩不够，等更多包（还没碰载荷）
+            if (p !== rank) { const tb = bits[p]; bits[p] = bits[rank]; bits[rank] = tb; const ti = ids[p]; ids[p] = ids[rank]; ids[rank] = ti; }
+            const bp = bits[rank], src = ids[rank];
+            for (let r = 0; r < m; r++) {
+                if (r !== rank && (bits[r][wi] & mask)) {
+                    const br = bits[r];
+                    for (let w = wi; w < W; w++) br[w] ^= bp[w];
+                    if (nOps + 2 > ops.length) { const no = new Int32Array(ops.length * 2); no.set(ops); ops = no; }
+                    ops[nOps++] = ids[r]; ops[nOps++] = src;
+                }
+            }
+            pivotRow[cc] = rank++;
+            if ((cc & 7) === 7) { yield; if (this.done) return; }
+        }
+        // ---- ② 把行运算作用到载荷上（32 位字） ----
+        for (let i = 0; i < nOps; i += 2) {
+            const d = vals[ops[i]], sv = vals[ops[i + 1]];
+            for (let w = 0; w < Lw; w++) d[w] ^= sv[w];
+            if ((i & 1023) === 1022) { yield; if (this.done) return; }
+        }
+        for (const [j, cc] of col) {
+            if (this.known[j]) continue;             // 求解期间已被剥皮解出的块（值相同）
+            this.known[j] = vals[ids[pivotRow[cc]]]; this.nKnown++;
+        }
+        this.done = true;
+    }
+
+    result() {
+        if (!this.done) return null;
+        const out = new Uint8Array(this.k * this.L);
+        for (let j = 0; j < this.k; j++) { const kb = this.known[j]; out.set(new Uint8Array(kb.buffer, kb.byteOffset, this.L), j * this.L); }
+        return out.subarray(0, this.size);
+    }
+}
+
+// ---- 包 ----
+function ftnPacket(type, fid, size, L, seq, payload) {
+    const n = 4 + FTN_HDR + L + 4;
+    const p = new Uint8Array(n);
+    p[0] = FTN_SYNC >>> 24; p[1] = (FTN_SYNC >>> 16) & 255; p[2] = (FTN_SYNC >>> 8) & 255; p[3] = FTN_SYNC & 255;
+    p[4] = (FTN_VER << 4) | type;
+    p[5] = fid >>> 8; p[6] = fid & 255;
+    p[7] = size >>> 24; p[8] = (size >>> 16) & 255; p[9] = (size >>> 8) & 255; p[10] = size & 255;
+    p[11] = L;
+    p[12] = seq >>> 24; p[13] = (seq >>> 16) & 255; p[14] = (seq >>> 8) & 255; p[15] = seq & 255;
+    p.set(payload.subarray(0, L), 16);
+    const crc = ftnCrc32(p, 4, 16 + L);
+    p[16 + L] = crc >>> 24; p[17 + L] = (crc >>> 16) & 255; p[18 + L] = (crc >>> 8) & 255; p[19 + L] = crc & 255;
+    return p;
+}
+
+// 文件名适配信息包载荷预算（UTF-8 字节数）。超长时砍主名、保扩展名，让结果刚好不超预算
+function ftnFitName(name, budget) {
+    const nb = new TextEncoder().encode(name || '');
+    if (nb.length <= budget) return nb;
+    const enc = new TextEncoder();
+    // 扩展名 = 最后一个点之后（点必须是主名的一部分，"file.tar.gz"→".gz"；
+    // 首字符的点是隐藏文件名，不算扩展名，避免 ".bashrc" 被砍成空主名）
+    const dot = (name || '').lastIndexOf('.');
+    let ext = dot > 0 ? enc.encode((name || '').slice(dot)) : null;
+    if (ext && ext.length >= budget) ext = null;    // 扩展名自己就占满预算：放弃保留，退化为普通截断
+    // 主名预算 = 总预算 - 扩展名；粗截后回退到 UTF-8 字符边界，不把多字节字符切一半
+    let cut = Math.min(nb.length, ext ? budget - ext.length : budget);
+    while (cut > 0 && (nb[cut] & 0xC0) === 0x80) cut--;
+    const out = new Uint8Array(cut + (ext ? ext.length : 0));
+    out.set(nb.subarray(0, cut), 0);
+    if (ext) out.set(ext, cut);
+    return out;
+}
+
+function ftnInfoPayload(L, crc, name) {
+    const out = new Uint8Array(L);
+    out[0] = crc >>> 24; out[1] = (crc >>> 16) & 255; out[2] = (crc >>> 8) & 255; out[3] = crc & 255;
+    const nb = ftnFitName(name, Math.min(L - 5, 120));
+    out[4] = nb.length; out.set(nb, 5);
+    return out;
+}
+
+// 发送端的包来源：先发一个文件信息包，之后是水滴，每隔 infoEvery 个再插一个信息包
+class FountainPacketSource {
+    constructor(bytes, name, opts) {
+        opts = opts || {};
+        this.L = opts.L || 64;
+        this.fid = opts.fid !== undefined ? opts.fid : Math.floor(Math.random() * 65536);
+        this.enc = new FountainEncoder(bytes, this.L, this.fid);
+        this.k = this.enc.k;
+        this.size = bytes.length;
+        this.name = name || '';
+        this.crc = ftnCrc32(bytes, 0, bytes.length);
+        this.infoEvery = opts.infoEvery || 16;
+        this.maxData = opts.redundancy ? Math.ceil(this.k * opts.redundancy) + 2 : Infinity;
+        this.seq = 0; this.infoSent = 0; this.sinceInfo = 0; this.packets = 0;
+        this.packetBytes = 4 + FTN_HDR + this.L + 4;
+    }
+
+    get total() { return this.maxData === Infinity ? Infinity : this.maxData + Math.ceil(this.maxData / this.infoEvery) + 1; }
+
+    next() {
+        if (this.infoSent === 0 || this.sinceInfo >= this.infoEvery) {
+            this.sinceInfo = 0; this.infoSent++; this.packets++;
+            return ftnPacket(FTN_TYPE_INFO, this.fid, this.size, this.L, this.infoSent, ftnInfoPayload(this.L, this.crc, this.name));
+        }
+        if (this.seq >= this.maxData) return null;
+        const seq = this.seq++;
+        this.sinceInfo++; this.packets++;
+        return ftnPacket(FTN_TYPE_DATA, this.fid, this.size, this.L, seq, this.enc.droplet(seq));
+    }
+}
+
+// 接收端：在（纠错后的）比特流里找同步字，收完一个包，CRC32 对了才交出去
+function ftnPop32(x) {
+    x = x - ((x >>> 1) & 0x55555555); x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+    return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24;
+}
+
+class FountainDeframer {
+    constructor(onPacket) {
+        this.onPacket = onPacket;
+        this.syncMaxErrors = 2;
+        this.stats = { syncs: 0, ok: 0, crcFail: 0, badHeader: 0 };
+        this.lockedL = 0;
+        this.lockedAt = 0;
+        this.hotUntil = 0;
+        this.reset();
+    }
+
+    reset() {
+        this.state = 0; this.reg = 0; this.count = 0; this.acc = []; this.need = 0; this.hdr = null;
+        this.q = []; this.qi = 0; this.busy = false;
+    }
+
+    // 正在收（或刚收到）文件包：外部据此暂停文字解码，避免把文件数据当乱码打印出来
+    get active() { return this.state !== 0 || Date.now() < this.hotUntil; }
+
+    feed(bit) {
+        this.q.push(bit);
+        if (this.busy) return;
+        this.busy = true;
+        while (this.qi < this.q.length) {
+            this._step(this.q[this.qi++]);
+            if (this.qi > 65536) { this.q = this.q.slice(this.qi); this.qi = 0; }
+        }
+        this.q = []; this.qi = 0; this.busy = false;
+    }
+
+    _step(bit) {
+        if (this.state === 0) {
+            this.reg = ((this.reg << 1) | bit) >>> 0;
+            if (this.count < 32) this.count++;
+            if (this.count >= 32 && ftnPop32((this.reg ^ FTN_SYNC) >>> 0) <= this.syncMaxErrors) {
+                this.syncRx = this.reg; this.state = 1; this.acc = []; this.stats.syncs++;
+                this.hotUntil = Math.max(this.hotUntil, Date.now() + 1500);
+            }
+            return;
+        }
+        this.acc.push(bit);
+        if (this.state === 1) {
+            if (this.acc.length === FTN_HDR * 8) {
+                const h = this._bytes(this.acc, 0, FTN_HDR);
+                const type = h[0] & 15, ver = h[0] >> 4, L = h[7];
+                const size = ((h[3] << 24) | (h[4] << 16) | (h[5] << 8) | h[6]) >>> 0;
+                const okLen = L >= 64; // Allow adjacent files to use different block sizes.
+                if (ver !== FTN_VER || type > 1 || L < 8 || size > 0x4000000 || !okLen) { this.stats.badHeader++; this._rewind(true); return; }
+                this.hdr = { type, L, size };
+                this.state = 2;
+                this.need = (FTN_HDR + L + 4) * 8;
+            }
+        } else if (this.acc.length === this.need) {
+            const b = this._bytes(this.acc, 0, this.need / 8);
+            const L = this.hdr.L, end = FTN_HDR + L;
+            const got = ((b[end] << 24) | (b[end + 1] << 16) | (b[end + 2] << 8) | b[end + 3]) >>> 0;
+            if (ftnCrc32(b, 0, end) !== got) { this.stats.crcFail++; this._rewind(false); return; }
+            this.stats.ok++;
+            this.lockedL = L; this.lockedAt = Date.now();
+            this.hotUntil = Date.now() + 4000;
+            this.state = 0; this.reg = 0; this.count = 0; this.acc = [];
+            this.onPacket({
+                type: b[0] & 15, fid: (b[1] << 8) | b[2], size: this.hdr.size, L,
+                seq: ((b[8] << 24) | (b[9] << 16) | (b[10] << 8) | b[11]) >>> 0,
+                payload: b.subarray(FTN_HDR, end),
+                raw: b     // 头 + 载荷 + CRC（同步字在收包时已剥掉），供面板做十六进制转储
+            });
+        }
+    }
+
+    _bytes(bits, from, n) {
+        const out = new Uint8Array(n);
+        for (let i = 0; i < n; i++) { let v = 0; for (let k = 0; k < 8; k++) v = (v << 1) | bits[from * 8 + i * 8 + k]; out[i] = v; }
+        return out;
+    }
+
+    // 假同步 / 坏包：从同步字的第 2 位起重新扫描，错过的下一个真同步字也能找回
+    _rewind(headerToo) {
+        const syncBits = [];
+        for (let i = 30; i >= 0; i--) syncBits.push((this.syncRx >>> i) & 1);
+        const replay = syncBits.concat(this.acc);
+        this.state = 0; this.reg = 0; this.count = 0; this.acc = []; this.hdr = null;
+        this.q = replay.concat(this.q.slice(this.qi)); this.qi = 0;
+    }
+}
+
+// 多文件接收：按 FID 管理解码器，回调进度 / 完成
+class FountainReceiver {
+    constructor(cb) {
+        this.cb = cb || {};
+        this.files = new Map();
+        this.last = null;      // 最近一个通过 CRC 的包 { p, tag }，供面板转储
+        this.pkts = 0;
+    }
+
+    onPacket(p) {
+        this.last = { p, tag: ++this.pkts, t: Date.now() };
+        let f = this.files.get(p.fid);
+        if (!f || f.size !== p.size || f.L !== p.L) {
+            if (f && f.done) { /* 同一个 FID 换了内容：当作新文件 */ }
+            const k = Math.max(1, Math.ceil(p.size / p.L));
+            f = {
+                fid: p.fid, size: p.size, L: p.L, k, name: null, crc: null, crcOk: null,
+                decoder: new FountainDecoder(p.fid, k, p.L, p.size), packets: 0, startedAt: Date.now(),
+                done: false, bytes: null, id: ++FountainReceiver._seq
+            };
+            f.decoder.onDone = () => this._complete(f);       // 高斯消元分片异步解完时走这里
+            this.files.set(p.fid, f);
+            if (this.files.size > 6) this.files.delete(this.files.keys().next().value);
+            if (this.cb.onStart) this.cb.onStart(f);
+        }
+        if (f.done) {
+            // 数据已经解完：水滴包不用再看，但信息包仍要处理——
+            // 若数据在信息包之前就凑齐了，文件名和整包 CRC 全靠迟到的信息包补上
+            if (p.type === FTN_TYPE_INFO) this._applyInfo(f, p);
+            return;
+        }
+        f.packets++;
+        if (p.type === FTN_TYPE_INFO) {
+            this._applyInfo(f, p);
+        } else {
+            f.decoder.add(p.seq, p.payload);
+        }
+        if (f.decoder.done && !f.done) { this._complete(f); return; }
+        if (this.cb.onProgress) this.cb.onProgress(f);
+    }
+
+    _complete(f) {
+        if (f.done || !f.decoder.done) return;
+        f.done = true;
+        f.bytes = f.decoder.result();
+        f.crcOk = f.crc === null ? null : (ftnCrc32(f.bytes, 0, f.bytes.length) === f.crc);
+        if (this.cb.onProgress) this.cb.onProgress(f);
+        if (this.cb.onComplete) this.cb.onComplete(f);
+    }
+
+    // 解析信息包：整包 CRC + 文件名。文件解完后才收到时，用补到的 CRC 立即补验
+    _applyInfo(f, p) {
+        const pl = p.payload;
+        f.crc = ((pl[0] << 24) | (pl[1] << 16) | (pl[2] << 8) | pl[3]) >>> 0;
+        const n = Math.min(pl[4], pl.length - 5);
+        try { f.name = new TextDecoder('utf-8').decode(pl.subarray(5, 5 + n)) || null; } catch (e) { f.name = null; }
+        if (f.done && f.bytes) f.crcOk = ftnCrc32(f.bytes, 0, f.bytes.length) === f.crc;
+        if (this.cb.onInfo) this.cb.onInfo(f);
+    }
+}
+FountainReceiver._seq = 0;
+
+function ftnBytesToBits(bytes) {
+    const out = new Array(bytes.length * 8);
+    for (let i = 0; i < bytes.length; i++) for (let k = 0; k < 8; k++) out[i * 8 + k] = (bytes[i] >> (7 - k)) & 1;
+    return out;
+}
+
+class OfdmFFT {
+    constructor(n) {
+        this.n = n;
+        this.cos = new Float64Array(n >> 1);
+        this.sin = new Float64Array(n >> 1);
+        for (let i = 0; i < (n >> 1); i++) {
+            this.cos[i] = Math.cos(2 * Math.PI * i / n);
+            this.sin[i] = Math.sin(2 * Math.PI * i / n);
+        }
+        this.rev = new Uint32Array(n);
+        let bits = 0; while ((1 << bits) < n) bits++;
+        for (let i = 0; i < n; i++) {
+            let r = 0;
+            for (let b = 0; b < bits; b++) if (i & (1 << b)) r |= 1 << (bits - 1 - b);
+            this.rev[i] = r;
+        }
+    }
+
+    // in place; inverse=true is the inverse transform (no 1/N scaling)
+    transform(re, im, inverse) {
+        const n = this.n, rev = this.rev, cs = this.cos, sn = this.sin;
+        for (let i = 0; i < n; i++) {
+            const j = rev[i];
+            if (j > i) {
+                let t = re[i]; re[i] = re[j]; re[j] = t;
+                t = im[i]; im[i] = im[j]; im[j] = t;
+            }
+        }
+        const sgn = inverse ? 1 : -1;
+        for (let size = 2; size <= n; size <<= 1) {
+            const half = size >> 1, step = n / size;
+            for (let i = 0; i < n; i += size) {
+                for (let j = 0, k = 0; j < half; j++, k += step) {
+                    const c = cs[k], s = sgn * sn[k];
+                    const a = i + j, b = a + half;
+                    const tr = re[b] * c - im[b] * s;
+                    const ti = re[b] * s + im[b] * c;
+                    re[b] = re[a] - tr; im[b] = im[a] - ti;
+                    re[a] += tr; im[a] += ti;
+                }
+            }
+        }
+    }
+}
+
+function ofdmLfsr(seed, n) {         // x^23 + x^18 + 1
+    let s = (seed & 0x7fffff) || 1;
+    const out = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+        const b = ((s >> 22) ^ (s >> 17)) & 1;
+        s = ((s << 1) | b) & 0x7fffff;
+        out[i] = b;
+    }
+    return out;
+}
+
+function ofdmCrc8(bits) {
+    let crc = 0;
+    for (let i = 0; i < bits.length; i++) {
+        const fb = ((crc >> 7) & 1) ^ bits[i];
+        crc = (crc << 1) & 0xFF;
+        if (fb) crc ^= 0x07;
+    }
+    return crc;
+}
+
+const OFDM_META = 64;         // meta carriers: 32-bit word × 2 copies
+
+const OFDM_PS=6,OFDM_PH=2;
+
+const OFDM_FS = 48000;
+const OFDM_CP_SHIFT = 2;                   // cyclic prefix = N >> shift (2 → N/4 = 85 ms).  3 (N/8) tested worse on moving channels
+const OFDM_MODS = [
+    { name: 'BPSK', bpc: 1 }, { name: 'QPSK', bpc: 2 }, { name: '16QAM', bpc: 4 },
+    { name: '64QAM', bpc: 6 }, { name: '256QAM', bpc: 8 }
+];
+
+// Square QAM: m-bit Gray per axis, normalised to unit average power
+function ofdmAxisScale(m) { const L = 1 << m; return 1 / Math.sqrt(2 * (L * L - 1) / 3); }
+
+function ofdmMapSymbol(mod, bits, o, out) {         // reads bpc bits, writes out[0]=I out[1]=Q
+    const bpc = OFDM_MODS[mod].bpc;
+    if (bpc === 1) { out[0] = bits[o] ? 1 : -1; out[1] = 0; return; }
+    const m = bpc >> 1, L = 1 << m, sc = ofdmAxisScale(m);
+    let gi = 0, gq = 0;
+    for (let i = 0; i < m; i++) { gi = (gi << 1) | bits[o + i]; gq = (gq << 1) | bits[o + m + i]; }
+    let ni = gi, nq = gq;
+    for (let sh = gi >> 1; sh; sh >>= 1) ni ^= sh;
+    for (let sh = gq >> 1; sh; sh >>= 1) nq ^= sh;
+    out[0] = (2 * ni - (L - 1)) * sc;
+    out[1] = (2 * nq - (L - 1)) * sc;
+}
+
+function ofdmConfig(fs, fc, bw) {
+    const N = 1 << Math.round(Math.log2(0.3413 * fs));
+    const cp = N >> OFDM_CP_SHIFT, symLen = N + cp, df = fs / N;
+    bw = Math.max(bw, 600);
+    let lo = Math.max(fc - bw / 2, 200), hi = Math.min(fc + bw / 2, fs / 2 - 400);
+    if (hi - lo < 600) throw RangeError("Band is outside the audio range");
+    const kLo = Math.ceil(lo / df), kHi = Math.floor(hi / df);
+    const nCar = kHi - kLo + 1;
+    // pilots: grid of spacing PS, shifted per symbol over PH phases (DRM-style staggered "checkerboard").
+    // Every phase has the same number of pilots so nData is the same in every symbol.
+    const PS = OFDM_PS, PH = OFDM_PH, step = PS / PH;
+    const nPil = Math.floor((nCar - 1 - (PH - 1) * step) / PS) + 1;
+    const pilotPh = [], isPilotAny = new Uint8Array(nCar);
+    for (let ph = 0; ph < PH; ph++) {
+        const l = []; for (let j = 0; j < nPil; j++) { const i = Math.round(ph * step) + j * PS; l.push(i); isPilotAny[i] = 1; }
+        pilotPh.push(l);
+    }
+    const pilotIdx = pilotPh[0];
+    // meta carriers spread over the whole band, avoiding every phase's pilots; the two copies of a bit are half a band apart
+    const metaIdx = [], isMeta = new Uint8Array(nCar);
+    for (let j = 0; j < OFDM_META; j++) {
+        let i = Math.floor((j + 0.5) * nCar / OFDM_META);
+        while (isPilotAny[i] || isMeta[i]) i = (i + 1) % nCar;
+        isMeta[i] = 1; metaIdx.push(i);
+    }
+    const dataPh = [];
+    for (let ph = 0; ph < PH; ph++) {
+        const isP = new Uint8Array(nCar); for (const i of pilotPh[ph]) isP[i] = 1;
+        const l = []; for (let i = 0; i < nCar; i++) if (!isP[i] && !isMeta[i]) l.push(i);
+        dataPh.push(l);
+    }
+    const dataIdx = dataPh[0];
+    const nData = dataIdx.length;
+    // frequency interleaver: neighbouring coded bits land far apart in frequency
+    let S = Math.max(3, Math.round(nData * 0.6180339887));
+    const gcd = (a, b) => b ? gcd(b, a % b) : a;
+    while (gcd(S, nData) !== 1) S++;
+    const perm = new Int32Array(nData);
+    for (let j = 0; j < nData; j++) perm[j] = (j * S) % nData;
+    const margin = Math.round(0.25 * cp);          // FFT window starts `margin` samples before the end of the CP
+    return {
+        fs, fc, bw, N, cp, symLen, df, kLo, kHi, nCar, pilotIdx, metaIdx, dataIdx, nData, perm, pilotPh, dataPh, PH,
+        kc: kLo + (nCar - 1) / 2,
+        margin,
+        W: Math.min(320, margin >> 1)              // WOLA half-overlap (ramp is 2W long)
+    };
+}
+
+// known sequences
+function ofdmKnown(cfg) {
+    const nC = cfg.nCar, nP = cfg.pilotIdx.length;
+    const q = ofdmLfsr(0x613A47, 2 * nC);
+    const tr = new Float64Array(nC), ti = new Float64Array(nC);
+    for (let i = 0; i < nC; i++) { tr[i] = (1 - 2 * q[2 * i]) * Math.SQRT1_2; ti[i] = (1 - 2 * q[2 * i + 1]) * Math.SQRT1_2; }
+    // Fixed polarity sequences allow pilot tracking before metadata decoding.
+    const pb = ofdmLfsr(0x2468ACE, nP);
+    const ms = ofdmLfsr(0x1B2C3D4 ^ bandSeed(cfg), OFDM_META);
+    return {tr,ti,pb,ms};
+}
+
+// One OFDM symbol → time domain incl. CP.  Xr/Xi hold nCar carrier values.  ext>0: periodic extension of ext samples
+function ofdmSymbolTime(cfg, fft, Xr, Xi, re, im, out, off, ext) {
+    const N = cfg.N;
+    re.fill(0); im.fill(0);
+    for (let i = 0; i < cfg.nCar; i++) {
+        const k = cfg.kLo + i;
+        re[k] = Xr[i]; im[k] = Xi[i];
+        re[N - k] = Xr[i]; im[N - k] = -Xi[i];
+    }
+    fft.transform(re, im, true);
+    const cp = cfg.cp;
+    if (ext) {
+        for (let n = 0; n < ext; n++) out[off - ext + n] = re[N - cp - ext + n];
+        for (let n = 0; n < ext; n++) out[off + cp + N + n] = re[n];
+    }
+    for (let n = 0; n < cp; n++) out[off + n] = re[N - cp + n];
+    for (let n = 0; n < N; n++) out[off + cp + n] = re[n];
+}
+
+class OfdmStreamTx {
+    constructor(cfg, opt) {
+        opt = opt || {};
+        this.cfg = cfg;
+        this.known = ofdmKnown(cfg);
+        this.fft = new OfdmFFT(cfg.N);
+        this.re = new Float64Array(cfg.N); this.im = new Float64Array(cfg.N);
+        this.Xr = new Float64Array(cfg.nCar); this.Xi = new Float64Array(cfg.nCar);
+        this.mod = opt.mod === undefined ? 1 : opt.mod;
+        this.W = cfg.W;
+        this.symExt = cfg.symLen + 2 * cfg.W;
+        this.sym = new Float64Array(this.symExt);
+        this.carry = new Float64Array(2 * cfg.W);
+        this.scale = (opt.rms || 0.15) / Math.sqrt(2 * cfg.nCar);   // fixed gain: rms ≈ 0.15, peaks ≈ 6σ
+        // WOLA ramp (complementary: head + tail = 1 exactly)
+        this.ramp = new Float64Array(2 * cfg.W);
+        for (let j = 0; j < 2 * cfg.W; j++) this.ramp[j] = 0.5 - 0.5 * Math.cos(Math.PI * (j + 0.5) / (2 * cfg.W));
+    }
+
+    // Negative index denotes the one-time training preamble.
+    nextChunk(index, bytes, m) {
+        const {cfg,known,Xr,Xi,mod}=this;
+        if(index<0){
+            Xr.set(known.tr);Xi.set(known.ti);
+        }else{
+            const phase=index%cfg.PH, data=cfg.dataPh[phase];
+            Xr.fill(0);Xi.fill(0);
+            cfg.pilotPh[phase].forEach((k,p)=>Xr[k]=1-2*known.pb[p]);
+            const header=ofdmMetaWord(m,index);
+            cfg.metaIdx.forEach((k,j)=>Xr[k]=(1-2*known.ms[j])*(1-2*header[j%32]));
+            const bpc=OFDM_MODS[mod].bpc, bits=ftnBytesToBits(bytes);
+            const mask=ofdmLfsr(0x55AA55+7919*(index+1),cfg.nData*bpc);
+            for(let i=0;i<bits.length;i++)mask[i]^=bits[i];
+            const pt=[0,0];
+            for(let u=0;u<cfg.nData;u++){
+                ofdmMapSymbol(mod,mask,u*bpc,pt);
+                const k=data[cfg.perm[u]];
+                Xr[k]=pt[0];Xi[k]=pt[1];
+            }
+        }
+        const s = this.sym, W = this.W, symLen = cfg.symLen, ramp = this.ramp;
+        ofdmSymbolTime(cfg, this.fft, Xr, Xi, this.re, this.im, s, W, W);
+        for (let j = 0; j < 2 * W; j++) { s[j] *= ramp[j]; s[symLen + j] *= 1 - ramp[j]; }
+        const out = new Float32Array(symLen), sc = this.scale, carry = this.carry;
+        for (let j = 0; j < symLen; j++) {
+            let v = s[j]; if (j < 2 * W) v += carry[j];
+            out[j] = OfdmStreamTx.limit(v * sc);
+        }
+        for (let j = 0; j < 2 * W; j++) carry[j] = s[symLen + j];
+        return out;
+    }
+
+    flushTail() {
+        return Float32Array.from(this.carry,v=>OfdmStreamTx.limit(v*this.scale));
+    }
+
+    // soft limiter: linear below 0.8, smooth knee up to 1.0 (peaks > 6σ are rare, this only guards the DAC)
+    static limit(v) {
+        const a = Math.abs(v);
+        if (a <= 0.8) return v;
+        const y = 0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2);
+        return v < 0 ? -y : y;
+    }
+}
+
+
+// hard decision: writes bpc bits to outBits[o..], decided point to dec[0], dec[1]
+function ofdmDemapSymbol(mod, xr, xi, outBits, o, dec) {
+    const bpc = OFDM_MODS[mod].bpc;
+    if (bpc === 1) { outBits[o] = xr > 0 ? 1 : 0; dec[0] = xr > 0 ? 1 : -1; dec[1] = 0; return; }
+    const m = bpc >> 1, L = 1 << m, sc = ofdmAxisScale(m);
+    let ni = Math.round((xr / sc + L - 1) / 2), nq = Math.round((xi / sc + L - 1) / 2);
+    ni = ni < 0 ? 0 : (ni > L - 1 ? L - 1 : ni);
+    nq = nq < 0 ? 0 : (nq > L - 1 ? L - 1 : nq);
+    const gi = ni ^ (ni >> 1), gq = nq ^ (nq >> 1);
+    for (let i = 0; i < m; i++) {
+        outBits[o + i] = (gi >> (m - 1 - i)) & 1;
+        outBits[o + m + i] = (gq >> (m - 1 - i)) & 1;
+    }
+    dec[0] = (2 * ni - (L - 1)) * sc;
+    dec[1] = (2 * nq - (L - 1)) * sc;
+}
+
+// Local Wiener interpolation tables.  For every NON-reference carrier: the M nearest reference cells and real
+// weights solving (R + s2*I)w = r_k + λ1, sum(w)=1, with R(Δ) = sinc(Δ*df*T)  (flat delay profile of total width T seconds,
+// centred on the bulk delay).  Reference cells themselves get an identity row: they take their own measured
+// increment exactly.  That matters: if the references were smoothed too, the in-between carriers would receive
+// updates inconsistent with the references, nobody observes that mismatch, and it random-walks away.
+// With exact reference rows the in-between error stays bounded (it only holds the interpolation error).
+// Replaces linear interpolation: a moved echo makes the channel *change* rotate fast over frequency,
+// and linear interpolation between pilots then gets the in-between carriers wrong.
+function ofdmWienerTables(nC, rk, df, T, s2, M) {
+    const m = rk.length; M = Math.min(M, m);
+    const idx = new Int32Array(nC * M), w = new Float32Array(nC * M);
+    const R = new Float64Array(M * M), b = new Float64Array(M), L = new Float64Array(M * M), y = new Float64Array(M);
+    const corr = d => { const x = Math.PI * d * df * T; return Math.abs(x) < 1e-9 ? 1 : Math.sin(x) / x; };
+    let r = 0;
+    for (let k = 0; k < nC; k++) {
+        while (r + 1 < m && rk[r + 1] <= k) r++;
+        let a = Math.max(0, Math.min(m - M, r + 1 - (M >> 1)));
+        // Metadata makes spacing irregular: centre by distance, not count.
+        while (a > 0 && k - rk[a - 1] < rk[a + M - 1] - k) a--;
+        while (a + M < m && rk[a + M] - k < k - rk[a]) a++;
+        if (rk[r] === k) {                       // reference cell: take its own increment exactly (identity row)
+            for (let i = 0; i < M; i++) { idx[k * M + i] = a + i; w[k * M + i] = (a + i === r) ? 1 : 0; }
+            continue;
+        }
+        for (let i = 0; i < M; i++) {
+            b[i] = corr(k - rk[a + i]);
+            for (let j = 0; j < M; j++) R[i * M + j] = corr(rk[a + i] - rk[a + j]) + (i === j ? s2 : 0);
+        }
+        // Cholesky R = L*Lᵀ, solve R*x = b
+        for (let i = 0; i < M; i++) {
+            for (let j = 0; j <= i; j++) {
+                let sum = R[i * M + j];
+                for (let q = 0; q < j; q++) sum -= L[i * M + q] * L[j * M + q];
+                L[i * M + j] = i === j ? Math.sqrt(Math.max(sum, 1e-12)) : sum / L[j * M + j];
+            }
+        }
+        for (let i = 0; i < M; i++) { let sum = b[i]; for (let q = 0; q < i; q++) sum -= L[i * M + q] * y[q]; y[i] = sum / L[i * M + i]; }
+        for (let i = M - 1; i >= 0; i--) { let sum = y[i]; for (let q = i + 1; q < M; q++) sum -= L[q * M + i] * b[q]; b[i] = sum / L[i * M + i]; }
+        // Constrained Wiener interpolation: preserve a constant complex
+        // innovation after bulk-delay removal, even at the band edges.
+        // Reuse the factorisation to solve R z = 1.
+        for (let i = 0; i < M; i++) {
+            let v = 1;
+            for (let j = 0; j < i; j++) v -= L[i * M + j] * y[j];
+            y[i] = v / L[i * M + i];
+        }
+        let sumB = 0, sumZ = 0;
+        for (let i = M - 1; i >= 0; i--) {
+            let v = y[i];
+            for (let j = i + 1; j < M; j++) v -= L[j * M + i] * y[j];
+            y[i] = v / L[i * M + i];
+            sumZ += y[i]; sumB += b[i];
+        }
+        const correction = (1 - sumB) / sumZ;
+        for (let i = 0; i < M; i++) { idx[k * M + i] = a + i; w[k * M + i] = b[i] + correction * y[i]; }
+    }
+    return { M, idx, w };
+}
+
+// Streaming sample-rate converter: Kaiser-windowed sinc, 32 taps, 512 phases (linearly interpolated between phases).
+// Passband flat to well beyond 14 kHz at 44.1/48 kHz, image/alias rejection > 70 dB, ~1e-4 of a sample timing resolution.
+class OfdmResampler {
+    constructor(fsIn, fsOut) {
+        const HALF = 16, PH = 512, T = 2 * HALF;
+        this.step = fsIn / fsOut;                    // input samples per output sample
+        this.HALF = HALF; this.PH = PH;
+        const fc = 0.5 * Math.min(1, fsOut / fsIn) * 0.94;   // cut-off, cycles per input sample
+        const beta = 9, i0 = x => { let s = 1, t = 1; for (let k = 1; k < 30; k++) { t *= (x / (2 * k)) * (x / (2 * k)); s += t; } return s; };
+        const i0b = i0(beta);
+        this.tab = new Float32Array((PH + 1) * T);
+        for (let p = 0; p <= PH; p++) {
+            const frac = p / PH; let sum = 0; const row = new Float64Array(T);
+            for (let j = 0; j < T; j++) {
+                const x = j - (HALF - 1) - frac, a = x / HALF;
+                const w = Math.abs(a) >= 1 ? 0 : i0(beta * Math.sqrt(1 - a * a)) / i0b;
+                const arg = 2 * Math.PI * fc * x;
+                const h = (Math.abs(x) < 1e-12 ? 2 * fc : Math.sin(arg) / (Math.PI * x)) * w;
+                row[j] = h; sum += h;
+            }
+            for (let j = 0; j < T; j++) this.tab[p * T + j] = row[j] / sum;
+        }
+        this.buf = new Float64Array(4096 + T); this.n = HALF; this.t = HALF;   // HALF zeros of history
+    }
+    // chunk: Float32Array of input samples → Float32Array of output samples
+    process(chunk) {
+        const { HALF, PH, step, tab } = this, T = 2 * HALF;
+        if (this.n + chunk.length > this.buf.length) {
+            const nb = new Float64Array(Math.max(this.buf.length * 2, this.n + chunk.length + T));
+            nb.set(this.buf.subarray(0, this.n)); this.buf = nb;
+        }
+        const b = this.buf; for (let i = 0; i < chunk.length; i++) b[this.n + i] = chunk[i];
+        this.n += chunk.length;
+        const out = new Float32Array(Math.max(0, Math.ceil((this.n - HALF - this.t) / step) + 1));
+        let o = 0, t = this.t;
+        while (Math.floor(t) + HALF < this.n) {
+            const i = Math.floor(t), ph = (t - i) * PH, p0 = Math.floor(ph), w = ph - p0;
+            const r0 = p0 * T, r1 = r0 + T, base = i - (HALF - 1);
+            let acc = 0;
+            for (let j = 0; j < T; j++) acc += b[base + j] * (tab[r0 + j] + w * (tab[r1 + j] - tab[r0 + j]));
+            out[o++] = acc; t += step;
+        }
+        const drop = Math.max(0, Math.floor(t) - HALF);
+        if (drop > 0) { b.copyWithin(0, drop, this.n); this.n -= drop; t -= drop; }
+        this.t = t;
+        return o === out.length ? out : out.subarray(0, o);
+    }
+    // end of stream: push zeros so that the last real samples are emitted
+    flush() { return this.process(new Float32Array(2 * this.HALF + 2)); }
+}
+
+const stepHz=100, topHz=20000, widths=[600,900,1200,1800,2400,3000,4000];
+const cfg=ofdmConfig(48000,1800,1800);
+function validBand(fc,bw){return fc-bw/2>=200 && fc+bw/2<=topHz}
+function capacity(c){return c.bw===4000?128:Math.floor(c.nData/8)}
+function bandSeed(c){return c.fc===3000&&c.bw===4000?0:((c.fc/stepHz)*64+c.bw/stepHz)*4513}
+function netRate(m,c){return Math.round(capacity(c)*m.bytes*m.lanes*8*c.fs/(128*c.symLen))}
+// Each bandwidth determines the bytes per lane. The control word is separate
+// from the continuously interleaved main service channel (MSC).
+const depths=[1,4,8,16], parity=[0,8,16,32,64], coding=['None','RS 8','RS 16','RS 32','RS 64','CC 3/4','CC 2/3','CC 1/2'];
+const codecs=parity.map(p=>p?new ReedSolomon(p):null);
+const indexMask=65535;
+function format(mod,fec,di){
+    const lanes=OFDM_MODS[mod].bpc, depth=depths[di];
+    const bytes=fec<5?128-parity[fec]:[95,84,63][fec-5];
+    return {mod,fec,di,lanes,depth,bytes,tag:(mod<<5)|(fec<<2)|di};
+}
+function ofdmMetaWord(m,index){
+    const b=new Uint8Array(32), value=(m.tag<<16)|(index&indexMask);
+    for(let i=0;i<24;i++)b[i]=(value>>>(23-i))&1;
+    const crc=ofdmCrc8(b.subarray(0,24));
+    for(let i=0;i<8;i++)b[24+i]=(crc>>>(7-i))&1;
+    return b;
+}
+function readHeader(b){
+    let h=0;for(let i=0;i<24;i++)h=h*2+b[i];
+    const mod=(h>>>21)&7;
+    if(mod>=5||ofdmCrc8(b.subarray(0,24))!==b.subarray(24).reduce((a,v)=>2*a+v,0))return null;
+    return {...format(mod,(h>>>18)&7,(h>>>16)&3),index:h&indexMask};
+}
+function encodeWord(msg,m){
+    const cw=new Uint8Array(128);
+    if(m.fec<5){cw.set(msg);if(m.fec)cw.set(codecs[m.fec].encode(msg),msg.length);return cw}
+    // Terminated K=7 punctured coding. Six zero tail bits restore state 0.
+    const {P1,P2}=CC_PROFILES[m.fec-4];let state=0,p=0;
+    for(let i=0;i<msg.length*8+6;i++){
+        const reg=(((msg[i>>3]>>>(7-i%8))&1)<<6)|state;state=reg>>1;
+        const o=CC_OUT[reg];
+        for(let a=0;a<2;a++)if((a?P2:P1)[i%P1.length]){
+            cw[p>>3]|=((o>>>(1-a))&1)<<(7-p%8);p++;
+        }
+    }
+    return cw;
+}
+function decodeWord(cw,m,lost){
+    if(m.fec===0)return {ok:true,data:cw,errors:0};
+    if(m.fec<5)return codecs[m.fec].decode(cw);
+    const {P1,P2}=CC_PROFILES[m.fec-4],v=new ViterbiDecoder(64),n=m.bytes*8+6;
+    v.L=n;v.surv=new Uint8Array(n*64);let p=0;
+    const take=()=>{const a=p++;return lost[a>>3]?2:(cw[a>>3]>>>(7-a%8))&1};
+    for(let i=0;i<n;i++)v.step(P1[i%P1.length]?take():2,P2[i%P2.length]?take():2);
+    const data=new Uint8Array(m.bytes);let state=0;
+    for(let i=n-1;i>=0;i--){if(i<n-6)data[i>>3]|=(state>>5)<<(7-i%8);state=((state&31)<<1)|v.surv[i*64+state]}
+    return {ok:true,data,errors:0};
+}
+function autoLength(size){return size>262144?255:size>65536?128:size>8192?96:64}
+class FountainTx {
+    constructor(file,m,red=0,L=0,band=cfg){
+        this.band=band;this.width=capacity(band);
+        this.ps=new FountainPacketSource(file.bytes,file.name,{L:L||autoLength(file.bytes.length),redundancy:red,infoEvery:8,fid:file.fid});
+        this.tx=new OfdmStreamTx(band,{mod:m.mod});this.m=m;this.pending=m;this.index=-1;
+        this.packet=null;this.at=0;this.tail=0;this.done=false;this.resetPipe();
+    }
+    resetPipe(){
+        this.ring=Array.from({length:this.m.depth},()=>new Uint8Array(this.m.lanes*this.width));
+        this.word=null;
+    }
+    fill(dest){
+        let n=0;
+        while(n<dest.length){
+            if(!this.packet||this.at===this.packet.length){
+                this.packet=this.ps.next();this.at=0;
+                if(this.packet)this.preview=this.packet.subarray(4);
+                if(!this.packet)break;
+            }
+            const length=Math.min(dest.length-n,this.packet.length-this.at);
+            dest.set(this.packet.subarray(this.at,this.at+length),n);n+=length;this.at+=length;
+        }
+        return n;
+    }
+    next(){
+        if(this.done)return null;
+        if(this.index<0){this.index=0;return {audio:this.tx.nextChunk(-1),index:-1,points:[],m:this.m,seq:0}}
+        if(this.pending.tag!==this.m.tag){
+            this.m=this.pending;this.tx.mod=this.m.mod;this.resetPipe();
+            // Reannounce metadata immediately after switching MCS.
+            this.packet=null;this.ps.sinceInfo=this.ps.infoEvery;
+        }
+        const m=this.m,t=this.index++,slot=this.ring[t%m.depth],width=this.width;
+        slot.fill(0);let active=false;
+        // Serialize codewords across narrow symbols. The absolute column
+        // permits late joins and wraps exactly with the 16-bit symbol counter.
+        for(let j=0;j<width;j++){
+            const col=(t*width+j)%128;
+            if(!col){
+                const payload=new Uint8Array(m.bytes*m.lanes);
+                if(!this.fill(payload)){this.word=null;break}
+                this.word=Array.from({length:m.lanes},(_,l)=>encodeWord(payload.subarray(l*m.bytes,(l+1)*m.bytes),m));
+            }
+            if(!this.word)continue;
+            active=true;
+            for(let l=0;l<m.lanes;l++)slot[j*m.lanes+l]=this.word[l][col];
+        }
+        if(!active&&++this.tail>=m.depth&&t>=7){this.done=true;return {audio:this.tx.flushTail(),index:t,points:[],m,seq:this.ps.seq}}
+        const bytes=new Uint8Array(width*m.lanes);
+        for(let j=0;j<width;j++){
+            const row=this.ring[(t+m.depth-j%m.depth)%m.depth];
+            for(let l=0;l<m.lanes;l++)bytes[j*m.lanes+l]=row[j*m.lanes+l];
+        }
+        const audio=this.tx.nextChunk(t&indexMask,bytes,m),points=[];
+        for(const k of this.band.dataPh[t%this.band.PH])points.push([this.tx.Xr[k],this.tx.Xi[k]]);
+        return {audio,index:t,points,m,seq:this.ps.seq,preview:this.preview};
+    }
+}
+class MainServiceChannel {
+    constructor(onPacket){
+        this.packets=new FountainDeframer(p=>{if(p.size>0&&p.size<=67108864&&p.L>=64)onPacket(p)});
+        this.stats={ok:0,bad:0,corrected:0,gaps:0};this.reset();
+    }
+    reset(){this.rows=[];this.last=null;this.partial=null;this.packets.reset();this.packets.lockedL=0}
+    push(m,row){
+        if(this.last){
+            const gap=(m.index-this.last.index)&indexMask;
+            if(!gap)return;
+            if(m.tag!==this.last.tag||gap>m.depth){this.reset()}
+            else for(let i=1;i<gap;i++){this.stats.gaps++;this.insert(m,null)}
+        }
+        if(!this.last)this.cursor=m.index;
+        this.last=m;this.insert(m,row);
+    }
+    insert(m,row){
+        this.rows.push(row);if(this.rows.length<m.depth)return;
+        const width=m.width;
+        for(let j=0;j<width;j++){
+            const col=(this.cursor*width+j)%128,r=this.rows[j%m.depth];
+            if(!col){this.partial=Array.from({length:m.lanes},()=>new Uint8Array(128));this.lost=new Uint8Array(128)}
+            if(!this.partial)continue;
+            if(!r)this.lost[col]=1;
+            else for(let l=0;l<m.lanes;l++)this.partial[l][col]=r[j*m.lanes+l];
+            if(col!==127)continue;
+            for(const word of this.partial){
+                const result=decodeWord(word,m,this.lost);
+                if(!result.ok){this.stats.bad++;this.packets.reset();continue}
+                this.stats.ok++;this.stats.corrected+=result.errors;
+                for(const bit of ftnBytesToBits(result.data))this.packets.feed(bit);
+            }
+            this.partial=null;
+        }
+        this.cursor++;
+        this.rows.shift();
+    }
+}
+
+// Blind acquisition from cyclic prefix + a staggered pilot hypothesis.
+// No training countdown: all data symbols carry their own MCS and time index.
+class RelayReceiver {
+    constructor(cfg,onPacket,onSymbol=()=>{}){
+        this.cfg=cfg;this.onSymbol=onSymbol;this.known=ofdmKnown(cfg);
+        this.msc=new MainServiceChannel(onPacket);
+        this.rs=cfg.devFs&&cfg.devFs!==cfg.fs?new OfdmResampler(cfg.devFs,cfg.fs):null;
+                this.fft = new OfdmFFT(cfg.N);
+        this.re = new Float64Array(cfg.N);
+        this.im = new Float64Array(cfg.N);
+        this.ACQ_L = 1 << 17;
+        this.fftA = null;
+        // 8-point windowed-sinc interpolation table (512 fractional phases)
+        this.PH = 512;
+        this.itab = new Float64Array(this.PH * 8);
+        for (let p = 0; p < this.PH; p++) {
+            const f = p / this.PH;
+            let sum = 0;
+            for (let t = 0; t < 8; t++) {
+                const x = t - 3 - f;
+                const sinc = Math.abs(x) < 1e-9 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x);
+                const w = 0.5 + 0.5 * Math.cos(Math.PI * x / 4.5);
+                this.itab[p * 8 + t] = sinc * w; sum += sinc * w;
+            }
+            for (let t = 0; t < 8; t++) this.itab[p * 8 + t] /= sum;
+        }
+        this.buf = new Float32Array(1 << 20);
+        this.start = 0;          // absolute sample index of buf[0]
+        this.len = 0;
+        this.searchPos = 0;
+        this.state = 'acquire';
+        this.acq = null;
+        this.lossLimit = 6;      // consecutive bad symbols before we give up the lock
+
+        this.stats={locks:0,losses:0,good:0,missing:0};this.diag={};
+    }
+        get locked() { return this.state === 'track'; }
+
+    push(chunk) {
+        if (this.rs) { chunk = this.rs.process(chunk); if (!chunk.length) return; }   // device rate → protocol rate
+        if (this.len + chunk.length > this.buf.length) {
+            // (clamped to the data we hold: the next symbol start can lie beyond what has arrived so far)
+            const keep = Math.min(this.start + this.len, Math.max(this.start, Math.floor(this._keepFrom())));
+            const drop = keep - this.start;
+            if (drop > 0) { this.buf.copyWithin(0, drop, this.len); this.start += drop; this.len -= drop; }
+            if (this.len + chunk.length > this.buf.length) {
+                const nb = new Float32Array(Math.max(this.buf.length * 2, this.len + chunk.length));
+                nb.set(this.buf.subarray(0, this.len)); this.buf = nb;
+            }
+        }
+        this.buf.set(chunk, this.len);
+        this.len += chunk.length;
+        this._process();
+    }
+
+    _keepFrom() {
+        return this.state === 'acquire' ? this.searchPos - 16 : this.fr.tau - 16;
+    }
+
+    _process() {
+        for (; ;) {
+            const more = this.state === 'acquire' ? this._acquireStep() : this._trackStep();
+            if (!more) return;
+        }
+    }
+
+    tune(fc,bw){
+        if(this.grids&&this.cfg.fc===fc&&this.cfg.bw===bw)return;
+        const cfg=this.cfg=ofdmConfig(OFDM_FS,fc,bw);
+        this.known=ofdmKnown(cfg);
+        this.grids=cfg.pilotPh.map(pil=>{
+            const refs=[...pil,...cfg.metaIdx].sort((a,b)=>a-b);
+            const table=ks=>ofdmWienerTables(cfg.nCar,ks,cfg.df,.028,.008,12);
+            return {pil,refs,first:table(pil),second:table(refs)};
+        });
+    }
+    // Robust 50 Hz slices cover the half-step edges of a 900 Hz signal.
+    scan(ar,ai,L){
+        const bins=topHz/50,levels=new Float64Array(bins),sum=new Float64Array(bins+1);
+        for(let i=0;i<bins;i++){
+            const lo=Math.ceil(i*50*L/OFDM_FS),hi=Math.ceil((i+1)*50*L/OFDM_FS);
+            const powers=new Float64Array(hi-lo);
+            for(let j=lo;j<hi;j++)powers[j-lo]=ar[j]*ar[j]+ai[j]*ai[j];
+            powers.sort();levels[i]=Math.sqrt(powers[powers.length>>1]);
+        }
+        const noise=levels.slice().sort()[Math.floor(.15*bins)];
+        for(let i=0;i<bins;i++)sum[i+1]=sum[i]+Math.max(0,levels[i]-noise);
+        const candidates=[];
+        for(let f=stepHz;f<topHz;f+=stepHz)for(const b of widths){
+            if(!validBand(f,b))continue;
+            const low=(f-b/2)/50,high=(f+b/2)/50;
+            const score=(sum[high]-sum[low])/Math.sqrt(high-low);
+            candidates.push({f,b,score});
+        }
+        candidates.sort((a,b)=>b.score-a.score);
+        this.candidates=candidates.slice(0,6);
+        return candidates[0];
+    }
+    _acquireStep(){
+        if(this.start+this.len-this.searchPos<this.ACQ_L)return false;
+        if(!this._cpSearch()){this.searchPos+=this.ACQ_L-this.cfg.N-this.cfg.symLen;return true}
+        this.fr={tau:this.acq.tauA,delta:this.acq.delta,bad:0,index:null,drift:0};
+        this.state='probe';return true;
+    }
+        // Cyclic-prefix correlation on the analytic signal, folded over the symbol period.
+    // → symbol timing (mod symLen) and a first sampling-clock estimate from the phase of the correlation.
+    _cpSearch() {
+        const cfg = this.cfg, N = cfg.N, L = this.ACQ_L, symLen = cfg.symLen, cp = cfg.cp, W = cfg.W;
+        if (!this.fftA) {
+            this.fftA = new OfdmFFT(L);
+            this.ar = new Float64Array(L); this.ai = new Float64Array(L);
+            this.pcR = new Float64Array(L + 1); this.pcI = new Float64Array(L + 1); this.pcE = new Float64Array(L + 1);
+        }
+        const ar = this.ar, ai = this.ai, p0 = this.searchPos, off = p0 - this.start;
+        for (let i = 0; i < L; i++) { ar[i] = this.buf[off + i]; ai[i] = 0; }
+        this.fftA.transform(ar, ai, false);
+        const band=this.scan(ar,ai,L);
+        if(!(band.score>0))return false;
+        const lo=Math.floor((band.f-band.b/2-100)*L/OFDM_FS),hi=Math.ceil((band.f+band.b/2+100)*L/OFDM_FS);
+        for (let k = 0; k < L; k++) {
+            if (k < lo || k > hi) { ar[k] = 0; ai[k] = 0; } else { ar[k] *= 2; ai[k] *= 2; }
+        }
+        this.fftA.transform(ar, ai, true);
+        const M = L - N, pcR = this.pcR, pcI = this.pcI, pcE = this.pcE;
+        let sR = 0, sI = 0, sE = 0;
+        for (let n = 0; n < M; n++) {
+            sR += ar[n + N] * ar[n] + ai[n + N] * ai[n];
+            sI += ai[n + N] * ar[n] - ar[n + N] * ai[n];
+            sE += 0.5 * (ar[n] * ar[n] + ai[n] * ai[n] + ar[n + N] * ar[n + N] + ai[n + N] * ai[n + N]);
+            pcR[n + 1] = sR; pcI[n + 1] = sI; pcE[n + 1] = sE;
+        }
+        const cpEff = cp - 4 * W;           // correlation window: stays inside the ISI-free part of the CP
+        const rho = new Float64Array(symLen);
+        let rmax = 0, dm = 0;
+        for (let d = 0; d < symLen; d++) {
+            let gr = 0, gi = 0, ge = 0, J = 0;
+            for (let idx = d; idx + cpEff <= M; idx += symLen) {
+                gr += pcR[idx + cpEff] - pcR[idx]; gi += pcI[idx + cpEff] - pcI[idx]; ge += pcE[idx + cpEff] - pcE[idx]; J++;
+            }
+            if (J < 3) continue;
+            const r = Math.hypot(gr, gi) / (ge + 1e-30);
+            rho[d] = r;
+            if (r > rmax) { rmax = r; dm = d; }
+        }
+        let mean = 0, cnt = 0;
+        for (let d = 0; d < symLen; d += 4) {
+            let dd = Math.abs(d - dm); dd = Math.min(dd, symLen - dd);
+            if (dd > symLen / 8) { mean += rho[d]; cnt++; }
+        }
+        mean /= Math.max(1, cnt);
+        if (rmax < 0.12 || rmax < 3 * mean) {
+            this.diag = { phase: 'CP 相关搜索', rho: rmax, mean, pos: (this.searchPos - this.start) / cfg.fs };
+            return false;
+        }
+        // centre of the plateau (≥ 0.9 of the peak), circular
+        const t = 0.9 * rmax;
+        let l = 0, r = 0;
+        while (l < symLen / 2 && rho[(dm - l - 1 + symLen) % symLen] >= t) l++;
+        while (r < symLen / 2 && rho[(dm + r + 1) % symLen] >= t) r++;
+        const center = dm + (r - l) / 2;
+        const dc = ((Math.round(center) % symLen) + symLen) % symLen;
+        let gr = 0, gi = 0;
+        for (let idx = dc; idx + cpEff <= M; idx += symLen) { gr += pcR[idx + cpEff] - pcR[idx]; gi += pcI[idx + cpEff] - pcI[idx]; }
+        const theta = Math.atan2(gi, gr);
+        this.tune(band.f,band.b);
+        const fcen=band.f;
+        const delta = Math.max(-5e-4, Math.min(5e-4, -theta * cfg.fs / (2 * Math.PI * fcen * N)));
+        let tauA = p0 + center - 2 * W;
+        while (tauA < p0) tauA += symLen;
+        // the CP phase only fixes δ modulo `amb` (2π of phase) – refine with pilot timing
+        this.acq = { tauA, delta, amb: cfg.fs / (fcen * N), C: [], rho: rmax };
+        this.diag = { phase: 'Pilot search', rho: rmax, mean, delta0: delta, amb: this.acq.amb, C: [] };
+        return true;
+    }
+
+        // ------------------------------------------------------------------ windowing
+    // take N samples starting at (fractional) position wstart with spacing `spacing`, FFT, return carriers
+    _window(wstart, spacing) {
+        const cfg = this.cfg, N = cfg.N, re = this.re, im = this.im;
+        const base = wstart - this.start;
+        if (Math.abs(spacing - 1) < 1e-9 && Math.abs(base - Math.round(base)) < 1e-9) {
+            const b0 = Math.round(base);
+            for (let n = 0; n < N; n++) { re[n] = this.buf[b0 + n]; im[n] = 0; }
+        } else {
+            const itab = this.itab, PH = this.PH, buf = this.buf;
+            for (let n = 0; n < N; n++) {
+                const p = base + n * spacing;
+                const i0 = Math.floor(p);
+                const fr = p - i0;
+                const q = Math.round(fr * PH);
+                const ph = q % PH, carry = q >= PH ? 1 : 0;
+                const o = (i0 + carry - 3), t = ph * 8;
+                re[n] = buf[o] * itab[t] + buf[o + 1] * itab[t + 1] + buf[o + 2] * itab[t + 2] + buf[o + 3] * itab[t + 3] +
+                    buf[o + 4] * itab[t + 4] + buf[o + 5] * itab[t + 5] + buf[o + 6] * itab[t + 6] + buf[o + 7] * itab[t + 7];
+                im[n] = 0;
+            }
+        }
+        this.fft.transform(re, im, false);
+        const Yr = new Float64Array(cfg.nCar), Yi = new Float64Array(cfg.nCar);
+        for (let i = 0; i < cfg.nCar; i++) { Yr[i] = re[cfg.kLo + i]; Yi[i] = im[cfg.kLo + i]; }
+        return { Yr, Yi };
+    }
+
+    _winStart(tau, delta) { const cfg = this.cfg; return tau + (cfg.cp - cfg.margin) * (1 + delta); }
+    _need(tau, delta) { return Math.ceil(this._winStart(tau, delta) + this.cfg.N * (1 + delta)) + 8; }
+
+    _trackStep(){
+        const f=this.fr,c=this.cfg;
+        if(this.start+this.len<this._need(f.tau,f.delta))return false;
+        const y=this._window(this._winStart(f.tau,f.delta),1+f.delta);
+        let symbol=null;
+        for(const ph of (f.index===null?[0,1]:[f.index&1,1-(f.index&1)])){
+            symbol=this.decode(y,ph);if(symbol)break;
+        }
+        // Verify candidates on the same FFT using pilot coherence and a
+        // CRC-protected header scrambled for the selected frequency grid.
+        if(!symbol&&!this.locked&&f.bad===1){
+            const first=this.cfg;
+            for(const alt of this.candidates.slice(1)){
+                this.tune(alt.f,alt.b);
+                const {kLo,kHi}=this.cfg;
+                const bins={Yr:this.re.subarray(kLo,kHi+1),Yi:this.im.subarray(kLo,kHi+1)};
+                symbol=this.decode(bins,0)||this.decode(bins,1);
+                if(symbol)break;
+            }
+            if(!symbol)this.tune(first.fc,first.bw);
+        }
+        let shift=0;
+        if(symbol){
+            if(!this.locked){this.state='track';this.stats.locks++}
+            f.bad=0;f.index=(symbol.m.index+1)&indexMask;
+            // Slow window steering. One noisy phase estimate cannot move the
+            // FFT outside the cyclic prefix. The CP estimate seeds the clock.
+            const error=symbol.delay-c.margin;
+            f.drift=.92*f.drift+.08*error;
+            shift=Math.max(-32,Math.min(32,error*.14));
+            if(Math.abs(error)<50)f.delta=Math.max(-.0006,Math.min(.0006,f.delta+.003*f.drift/c.symLen));
+            symbol.band=this.cfg;this.stats.good++;this.msc.push(symbol.m,symbol.row);this.onSymbol(symbol);
+        }else{
+            if(f.index!==null)f.index=(f.index+1)&indexMask;
+            this.stats.missing++;
+            if(++f.bad>=this.lossLimit){
+                if(this.locked)this.stats.losses++;
+                this.state='acquire';this.searchPos=Math.max(this.start,Math.floor(f.tau-2*c.symLen));
+                this.msc.reset();return true;
+            }
+        }
+        f.tau+=c.symLen*(1+f.delta)+shift;return true;
+    }
+    decode({Yr,Yi},ph){
+        const c=this.cfg,g=this.grids[ph],known=this.known,ps=g.pil;
+        let xr=0,xi=0,den=0;
+        for(let p=1;p<ps.length;p++){
+            const a=ps[p],b=ps[p-1],s=known.pb[p]===known.pb[p-1]?1:-1;
+            const re=Yr[a]*Yr[b]+Yi[a]*Yi[b],im=Yi[a]*Yr[b]-Yr[a]*Yi[b];
+            xr+=re*s;xi+=im*s;den+=Math.hypot(re,im);
+        }
+        if(!(Math.hypot(xr,xi)>.24*den))return null;
+        const period=c.N/OFDM_PS,raw=-Math.atan2(xi,xr)*period/(2*Math.PI);
+        const delay=raw+period*Math.round((c.margin-raw)/period);
+        const re=new Float64Array(c.nCar),im=new Float64Array(c.nCar);
+        for(let k=0;k<c.nCar;k++){
+            const angle=2*Math.PI*k*delay/c.N,cs=Math.cos(angle),sn=Math.sin(angle);
+            re[k]=Yr[k]*cs-Yi[k]*sn;im[k]=Yi[k]*cs+Yr[k]*sn;
+        }
+        const sign=new Int8Array(c.nCar);
+        ps.forEach((k,p)=>sign[k]=1-2*known.pb[p]);
+        let hr,hi;
+        function estimate(k,refs,table){
+            hr=hi=0;
+            for(let i=k*table.M;i<(k+1)*table.M;i++){
+                const j=refs[table.idx[i]],w=sign[j]*table.w[i];hr+=w*re[j];hi+=w*im[j];
+            }
+        }
+        // Combine both signed BPSK copies using pilot-only estimates. Never
+        // incorporate metadata into the channel before its CRC has passed.
+        const votes=new Float64Array(32);let energy=0,err=0;
+        for(let j=0;j<64;j++){
+            const k=c.metaIdx[j];estimate(k,ps,g.first);
+            votes[j%32]+=(re[k]*hr+im[k]*hi)*(1-2*known.ms[j]);
+        }
+        const bits=Uint8Array.from(votes,v=>v<0?1:0),m=readHeader(bits);
+        if(!m||m.index%2!==ph)return null;
+        for(let j=0;j<64;j++){
+            const k=c.metaIdx[j];estimate(k,ps,g.first);
+            const s=sign[k]=(1-2*known.ms[j])*(1-2*bits[j%32]);
+            energy+=hr*hr+hi*hi;err+=(re[k]-hr*s)**2+(im[k]-hi*s)**2;
+        }
+        const snr=10*Math.log10((energy+1e-24)/(err+1e-24));
+        const mask=ofdmLfsr(0x55AA55+7919*(m.index+1),c.nData*m.lanes);
+        m.width=capacity(c);
+        const row=new Uint8Array(m.width*m.lanes),bb=new Uint8Array(8),dec=[0,0],points=[];
+        // Estimate every carrier once. The monitor and demodulator share the
+        // same complex response, with bulk timing removed, never decoded data.
+        const real=new Float64Array(c.nCar),imag=new Float64Array(c.nCar);
+        for(let k=0;k<c.nCar;k++){estimate(k,g.refs,g.second);real[k]=hr;imag[k]=hi}
+        for(let u=0;u<m.width*8;u++){
+            const k=c.dataPh[ph][c.perm[u]];hr=real[k];hi=imag[k];
+            const d=hr*hr+hi*hi+1e-24+energy*1e-7;
+            const a=(re[k]*hr+im[k]*hi)/d,b=(im[k]*hr-re[k]*hi)/d;
+            ofdmDemapSymbol(m.mod,a,b,bb,0,dec);points.push([a,b]);
+            for(let j=0;j<m.lanes;j++){
+                const i=u*m.lanes+j;row[i>>3]|=(bb[j]^mask[i])<<(7-i%8);
+            }
+        }
+        return {m,row,points,snr,delay,response:{real,imag,ph,band:c}};
+    }
+}
+
+const $=id=>document.getElementById(id),canvas=$('scope'),pen=canvas.getContext('2d');
+let file=null,receiving=false,run=null,view=0,ticket=0;
+const setting=()=>format($('profile').selectedIndex,$('fec').selectedIndex,$('depth').selectedIndex);
+const duration=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
+const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(2)+' MiB';
+const blockLength=()=>+$('length').value||autoLength(file?.bytes.length||0);
+function status(msg,error=false){$('message').textContent=msg;$('message').classList.toggle('error',error)}
+let tuned=cfg;
+for(const hz of widths)$('bandwidth').add(new Option(hz+' Hz',hz,false,hz===1800));
+function showBand(band){
+    $('tuned').textContent=band?band.fc+' Hz center':'Scanning frequencies';
+    $('spanHz').textContent=band?band.bw+' Hz bandwidth':'Auto bandwidth';
+}
+function tuneInput(clamp=false){
+    const el=$('frequency'),bw=+$('bandwidth').value;
+    el.min=Math.ceil((200+bw/2)/100)*100;el.max=Math.floor((topHz-bw/2)/100)*100;
+    if(clamp)el.value=Math.max(+el.min,Math.min(+el.max,Math.round(+el.value/100)*100));
+    if(!el.validity.valid){controls();status('Enter '+el.min+' to '+el.max+' Hz in steps of 100 Hz.',true);return}
+    tuned=ofdmConfig(48000,+el.value,bw);update();
+}
+$('frequency').oninput=()=>tuneInput();$('bandwidth').onchange=()=>tuneInput(true);
+function setMcs(m,band=tuned){
+    showBand(m?band:null);
+    $('mod').textContent=m?OFDM_MODS[m.mod].name:'Auto';$('coding').textContent=m?coding[m.fec]:'Auto';
+    $('delay').textContent=m?(m.depth===1?'Off':m.depth+' sym'):'Auto';if(!receiving)$('rate').textContent=m?netRate(m,band)+' bps':'—';
+}
+function controls(){
+    for(const id of ['send','receive','drop','red','length','mic','refresh','frequency','bandwidth'])$(id).disabled=!!run;
+    for(const id of ['profile','depth','fec'])$(id).disabled=!!run&&(run.kind!=='tx'||run.finite);
+    $('go').disabled=$('wav').disabled=!receiving&&(!file||!$('frequency').validity.valid);
+    $('stop').hidden=!run;$('go').hidden=$('wav').hidden=!!run;
+    $('live').classList.toggle('on',!!run);
+    monitorState();
+}
+function update(){
+    if(run?.tx){run.tx.pending=setting();return}
+    if(run)return;
+    setMcs(receiving?null:setting());
+    $('quality').textContent=receiving||!file?'—':Math.ceil(file.bytes.length/blockLength());
+    $('log').textContent=!receiving&&file?`Fountain block size: ${blockLength()} bytes`:'';
+    status(receiving?'Ready to listen':file?'Ready to broadcast':'Choose a file to begin');controls();
+}
+function mode(rx){
+    if(run)return;receiving=rx;resetMonitor();$('rx').hidden=!rx;$('tx').hidden=rx;
+    $('send').setAttribute('aria-pressed',!rx);$('receive').setAttribute('aria-pressed',rx);
+    $('goLabel').textContent=rx?'Start listening':'Broadcast';$('wav').textContent=rx?'Open audio':'Save WAV';
+    $('qualityLabel').textContent=rx?'Signal (SNR)':'Source blocks';$('packetLabel').textContent=rx?'Valid drops':'Droplets';
+    $('rateLabel').textContent=rx?'Valid rate':'MSC rate';
+    if(rx)$('rate').textContent='0 bps';
+    $('seconds').textContent='0:00';$('packets').textContent='0';$('count').textContent='';
+    update();if(rx)devices();
+}
+async function choose(f){
+    if(!f||run)return;const seq=++ticket;file=null;controls();status('Reading file…');
+    try{
+        if(!f.size||f.size>67108864)throw Error('Choose a non-empty file no larger than 64 MiB.');
+        const bytes=new Uint8Array(await f.arrayBuffer());if(ticket!==seq||run)return;
+        file={bytes,name:f.name,fid:crypto.getRandomValues(new Uint16Array(1))[0]};
+        $('filename').textContent=f.name;$('detail').textContent=size(bytes.length)+' (choose another file)';update();
+    }catch(e){if(seq===ticket){$('filename').textContent='Choose another file';$('detail').textContent='Up to 64 MiB';update();status(e.message,true)}}
+}
+$('send').onclick=()=>mode(false);$('receive').onclick=()=>mode(true);
+$('drop').onclick=()=>$('pick').click();$('pick').onchange=e=>{choose(e.target.files[0]);e.target.value=''};
+for(const type of ['dragover','dragleave','drop'])$('drop').addEventListener(type,e=>{e.preventDefault();$('drop').classList.toggle('drag',type==='dragover'&&!run);if(type==='drop')choose(e.dataTransfer.files[0])});
+for(const id of ['length','red','profile','fec','depth'])$(id).onchange=update;
+$('volume').oninput=()=>{
+    $('level').textContent=$('volume').value+'%';if(run?.gain)run.gain.gain.setTargetAtTime(+$('volume').value/100,run.ctx.currentTime,.025);
+};
+// File recovery survives a lost carrier, a stopped microphone and a new recording.
+const cards=new Map();
+function discard(f){
+    const card=cards.get(f);if(card){if(card.url)URL.revokeObjectURL(card.url);card.root.remove();cards.delete(f)}
+    if(files.files.get(f.fid)===f)files.files.delete(f.fid);
+}
+function renderFile(f){
+    if(files.files.get(f.fid)!==f)return;
+    let card=cards.get(f);
+    if(!card){
+        for(const old of cards.keys())if(files.files.get(old.fid)!==old)discard(old);
+        const root=document.createElement('div');root.className='result';
+        root.innerHTML='<div class="line"><strong></strong><a class="icon" hidden aria-label="Download file" title="Download"><svg aria-hidden="true"><use href="#download"/></svg></a><button aria-label="Remove file">✕</button></div><p></p><progress aria-label="Unique valid droplets relative to source block count"></progress><p></p>';
+        root.querySelector('button').onclick=()=>discard(f);$('results').prepend(root);
+        card={root,url:null};cards.set(f,card);
+    }
+    const {root}=card,d=f.decoder,progress=root.querySelector('progress'),link=root.querySelector('a');
+    root.querySelector('strong').textContent=f.name||'File '+f.fid.toString(16).padStart(4,'0');
+    const percent=Math.floor(100*d.received/f.k);
+    progress.max=f.k;progress.value=Math.min(d.received,f.k);
+    const [desc,state]=root.querySelectorAll('p');
+    desc.textContent=`${d.received.toLocaleString()} / ${f.k.toLocaleString()} valid droplets (${percent}%)`;
+    progress.setAttribute('aria-valuetext',desc.textContent);
+    const phase=f.done?(f.crcOk===true?'CRC-32 verified':f.crcOk===null?'Waiting for file information':'Checksum failed. Discard and retry.'):d.solving?'Solving equations…':d.received>=f.k?'Collecting extra droplets':'Collecting droplets';
+    state.textContent=size(f.size)+', '+phase;
+    link.hidden=f.crcOk!==true;
+    if(!link.hidden&&!card.url){card.url=URL.createObjectURL(new Blob([f.bytes],{type:'application/octet-stream'}));link.href=card.url;link.download=(f.name||'received.bin').replace(/[\\/\x00-\x1f]/g,'_')}
+}
+const files=new FountainReceiver({onStart:renderFile,onProgress:renderFile,onComplete:renderFile,onInfo:renderFile});
+// Live goodput uses a monotonic clock even if microphone delivery stalls.
+// Offline decoding instead uses the recording timeline, not CPU time.
+function rateTime(job){
+    if(job.kind==='rx')return (performance.now()-job.meterStart)/1000;
+    return (job.rx.fr.tau+cfg.symLen)/cfg.fs;
+}
+class ValidRate {
+    constructor(windowSeconds=10){this.windowSeconds=windowSeconds;this.events=[];this.bits=0;this.totalBits=0;this.count=0}
+    add(t,bytes){this.events.push({t,bits:bytes*8});this.bits+=bytes*8;this.totalBits+=bytes*8;this.count++}
+    bps(t){
+        while(this.events.length && this.events[0].t<=t-this.windowSeconds)this.bits-=this.events.shift().bits;
+        return Math.round(this.bits/Math.max(1,Math.min(this.windowSeconds,t)));
+    }
+}
+function acceptPacket(job,p){
+    capturePacket(p.raw);
+    const previous=files.files.get(p.fid);
+    const before=previous?.decoder.received||0;
+    files.onPacket(p);
+    const f=files.files.get(p.fid);
+    // Only additions to the fountain decoder count. Replayed packets, info
+    // packets and packets for an already completed file don't add goodput.
+    if(p.type===FTN_TYPE_DATA&&f&&f.decoder.received>(previous===f?before:0)){
+        job.meter.add(rateTime(job),p.payload.length);
+    }
+}
+function attachReceiver(job){
+    job.meterStart=performance.now();
+    job.meter=new ValidRate(job.kind==='rx'?3:10);
+    $('rateLabel').textContent='Valid rate';$('rate').textContent='0 bps';
+    job.rx=new RelayReceiver({...cfg,devFs:job.ctx.sampleRate},p=>acceptPacket(job,p),symbol=>{
+        job.current=symbol;observe(symbol.response);setMcs(symbol.m,symbol.band);$('quality').textContent=symbol.snr.toFixed(1)+' dB';
+        $('live').textContent='LOCKED';status('Receiving fountain packets');
+    });
+}
+function telemetry(job){
+    if(job!==run)return;
+    $('seconds').textContent=duration(job.elapsed??(job.ctx.currentTime-job.start));
+    if(job.rx){const {msc,stats,locked}=job.rx,s=msc.stats,p=msc.packets.stats;
+        $('packets').textContent=job.meter.count.toLocaleString();$('count').textContent=locked?'Locked':'Searching';
+        const audioTime=job.kind==='rx'?rateTime(job):(job.elapsed??0);
+        $('rate').textContent=job.meter.bps(audioTime)+' bps';
+        $('log').textContent=`${stats.good} symbols, ${stats.missing} missed, ${s.corrected} RS bytes corrected, ${s.bad} bad words, ${p.crcFail} CRC failures`;
+        if(!locked){setMcs(null);$('live').textContent='SEARCH';status('Searching for OFDM pilots…')}
+    }
+}
+function begin(kind){
+    resetMonitor();
+    const job=run={kind,start:0,ctx:null,frames:[]};controls();$('packets').textContent='0';$('seconds').textContent='0:00';$('count').textContent='';status('Preparing audio…');return job;
+}
+function finish(job,text,error=false){
+    if(job!==run)return;run=null;clearInterval(job.timer);job.stream?.getTracks().forEach(t=>t.stop());
+    if(job.node?.port)job.node.port.onmessage=null;
+    for(const node of [job.node,job.input,job.analyser,job.gain])node?.disconnect();
+    job.ctx?.close().catch(()=>{});
+    if(job.kind==='rx')$('rate').textContent='0 bps';
+    controls();status(text,error);$('count').textContent='';
+}
+function analyser(job){
+    const a=job.analyser=job.ctx.createAnalyser();a.fftSize=2048;a.smoothingTimeConstant=.52;job.freq=new Float32Array(a.frequencyBinCount);return a;
+}
+function sender(wav){
+    const red=+$('red').value;
+    if($('red').value&&(!Number.isFinite(red)||red<1))throw Error('Redundancy must be at least 1, or leave it blank.');
+    return new FountainTx(file,setting(),red||(wav?1.5:0),blockLength(),tuned);
+}
+function pump(job){
+    if(job!==run)return;
+    try{
+        const {ctx}=job,now=ctx.currentTime;
+        if(!job.done&&job.next<now)throw Error('Audio interrupted. Keep this tab active and retry.');
+        while(!job.done&&job.next<now+2.5){
+            const frame=job.tx.next();if(!frame){job.done=true;break}
+            const audio=frame.audio,b=ctx.createBuffer(1,audio.length,48000);b.copyToChannel(audio,0);
+            const source=ctx.createBufferSource();source.buffer=b;source.connect(job.gain);source.start(job.next);
+            job.frames.push({...frame,at:job.next});job.next+=b.duration;
+        }
+        if(job.done&&now>=job.next+.12){finish(job,'Broadcast finished');return}
+        while(job.frames.length&&job.frames[0].at<=now)job.current=job.frames.shift();
+        telemetry(job);const f=job.current;if(!f)return;capturePacket(f.preview);setMcs(f.m);
+        $('packets').textContent=f.seq.toLocaleString();$('count').textContent=job.finite?'Finite':'Continuous';
+        status(f.index<0?'Sending preamble…':'Broadcasting fountain data');
+        $('log').textContent=`${job.tx.ps.k} source blocks, ${job.tx.ps.L} bytes each, ${f.seq} droplets generated, ${job.tx.ps.infoSent} information packets queued`;
+    }catch(e){finish(job,e.message,true)}
+}
+async function devices(){
+    try{const inputs=await navigator.mediaDevices.enumerateDevices(),el=$('mic'),old=el.value;
+        el.replaceChildren(new Option('System default',''));for(const item of inputs)if(item.kind==='audioinput'&&item.deviceId&&item.deviceId!=='default')el.add(new Option(item.label||'Microphone '+el.length,item.deviceId));
+        if([...el.options].some(o=>o.value===old))el.value=old;
+    }catch{} // Input labels require microphone permission on some browsers.
+}
+$('refresh').onclick=devices;
+async function listen(job){
+    if(!navigator.mediaDevices?.getUserMedia)throw Error('Microphone access requires HTTPS or localhost. You can still open audio.');
+    const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
+    if($('mic').value)audio.deviceId={exact:$('mic').value};
+    const stream=await navigator.mediaDevices.getUserMedia({audio});
+    if(job!==run){stream.getTracks().forEach(t=>t.stop());return}
+    job.stream=stream;devices();stream.getAudioTracks()[0].onended=()=>finish(job,'Microphone disconnected',true);
+    attachReceiver(job);const ctx=job.ctx;job.input=ctx.createMediaStreamSource(stream);job.input.connect(analyser(job));
+    const push=x=>{if(job!==run)return;try{job.rx.push(x)}catch(e){finish(job,e.message,true)}};
+    if(ctx.audioWorklet){
+        const src=`class Capture extends AudioWorkletProcessor {constructor(){super();this.a=new Float32Array(2048);this.p=0}process(inputs){const x=inputs[0][0];if(x)for(const v of x){this.a[this.p++]=v;if(this.p===this.a.length){this.port.postMessage(this.a,[this.a.buffer]);this.a=new Float32Array(2048);this.p=0}}return true}}registerProcessor('relay-input',Capture)`;
+        const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+        try{
+            await ctx.audioWorklet.addModule(url);
+            if(job!==run)return;
+            job.node=new AudioWorkletNode(ctx,'relay-input');
+            job.node.port.onmessage=e=>push(e.data);
+        }catch(e){
+            // file: pages can expose AudioWorklet but reject blob:null imports.
+            if(job!==run)return;
+            if(!ctx.createScriptProcessor)throw e;
+        }finally{URL.revokeObjectURL(url)}
+    }
+    if(!job.node){
+        job.node=ctx.createScriptProcessor(4096,1,1);
+        job.node.onaudioprocess=e=>push(e.inputBuffer.getChannelData(0));
+    }
+    // Both capture nodes produce silence; never monitor microphone audio to speakers.
+    job.analyser.connect(job.node);job.node.connect(ctx.destination);job.start=ctx.currentTime;
+    job.timer=setInterval(()=>telemetry(job),250);telemetry(job);
+}
+$('go').onclick=async()=>{
+    if(run||(!receiving&&!file))return;const job=begin(receiving?'rx':'tx');
+    try{
+        const ctx=job.ctx=new AudioContext({sampleRate:48000});await ctx.resume();if(job!==run)return;
+        if(receiving){await listen(job);return}
+        job.tx=sender(false);job.finite=Number.isFinite(job.tx.ps.maxData);controls();
+        job.gain=ctx.createGain();job.gain.gain.value=+$('volume').value/100;job.gain.connect(analyser(job));job.analyser.connect(ctx.destination);
+        job.start=job.next=ctx.currentTime+.25;job.timer=setInterval(()=>pump(job),80);pump(job);
+    }catch(e){finish(job,e.message,true)}
+};
+$('stop').onclick=()=>{if(run)finish(run,'Stopped')};window.addEventListener('pagehide',()=>$('stop').click());
+function wavHeader(bytes){
+    const b=new DataView(new ArrayBuffer(44));
+    for(const [at,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])for(let i=0;i<s.length;i++)b.setUint8(at+i,s.charCodeAt(i));
+    for(const [at,n] of [[4,36+bytes],[16,16],[24,48000],[28,96000],[40,bytes]])b.setUint32(at,n,true);
+    for(const [at,n] of [[20,1],[22,1],[32,2],[34,16]])b.setUint16(at,n,true);return b;
+}
+const yieldUi=()=>new Promise(resolve=>setTimeout(resolve,0));
+async function saveWave(){
+    const job=begin('write');try{
+        const tx=sender(true),parts=[];let length=0;
+        const words=Math.ceil(tx.ps.total*tx.ps.packetBytes/(tx.m.bytes*tx.m.lanes));
+        const estimate=(Math.ceil(words*128/tx.width)+tx.m.depth+1)*cfg.symLen*2;
+        if(estimate>256*1024*1024)throw Error('WAV exceeds 256 MiB. Use live broadcast, a smaller file or a faster mode.');
+        for(let i=0;job===run;i++){
+            const f=tx.next();if(!f)break;capturePacket(f.preview);
+            parts.push(Int16Array.from(f.audio,v=>Math.round(32767*v)));length+=f.audio.length*2;
+            if(i%8===0){$('seconds').textContent=duration(length/96000);$('packets').textContent=f.seq;status('Rendering WAV…');await yieldUi()}
+        }
+        if(run!==job)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([wavHeader(length),...parts],{type:'audio/wav'}));a.download=file.name+'.wav';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);finish(job,'WAV exported');
+    }catch(e){finish(job,e.message,true)}
+}
+async function openAudio(f){
+    if(!f||run)return;const job=begin('read');try{
+        const ctx=job.ctx=new AudioContext({sampleRate:48000});attachReceiver(job);status('Opening recording…');
+        const clip=await ctx.decodeAudioData(await f.arrayBuffer());if(run!==job)return;
+        const x=clip.getChannelData(0);const before=job.meter.count;
+        for(let i=0;i<x.length;i+=65536){if(job!==run)return;job.rx.push(x.subarray(i,i+65536));job.elapsed=Math.min(x.length,i+65536)/clip.sampleRate;telemetry(job);await yieldUi()}
+        if(job!==run)return;job.rx.push(new Float32Array(cfg.symLen));telemetry(job);
+        $('rateLabel').textContent='Avg valid rate';
+        $('rate').textContent=Math.round(job.meter.totalBits/clip.duration)+' bps';
+        finish(job,`${job.meter.count-before} valid droplets from recording`);
+    }catch(e){finish(job,e.message,true)}
+}
+$('wav').onclick=()=>receiving?$('recording').click():saveWave();$('recording').onchange=e=>{openAudio(e.target.files[0]);e.target.value=''};
+// Signal monitor. Visualize the active input or output.
+const tabs=[...document.querySelectorAll('.pills button')];
+let observation=null,packet=null,shown=null,selectedField='',monitorFFT;
+function monitorState(){
+    if(run){
+        $('live').textContent=run.rx?.locked?'LOCKED':({rx:'LISTENING',tx:'ON AIR',write:'RENDER',read:'DECODE'})[run.kind];
+    }else $('live').textContent=view===5?(packet?'LAST':'IDLE'):view>=3?(observation?'LAST':'IDLE'):'PREVIEW';
+}
+function resetMonitor(){
+    observation=packet=shown=null;selectedField='';
+    $('packetFields').replaceChildren();$('hexDump').replaceChildren();
+}
+tabs.forEach((button,i)=>button.onclick=()=>{
+    view=i;tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
+    $('viewName').textContent=button.title;$('scope').parentElement.classList.toggle('packet',i===5);
+    $('packetView').hidden=i!==5;monitorState();if(i===5)renderPacket();
+});
+function capturePacket(raw){if(raw)packet=raw}
+function renderPacket(){
+    if(!packet||shown===packet)return;
+    shown=packet;const raw=shown, v=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+    const fid=v.getUint16(1),bytes=v.getUint32(3),len=raw[7],seq=v.getUint32(8),end=12+len,info=(raw[0]&15)===FTN_TYPE_INFO;
+    const hex=(n,width=2)=>n.toString(16).toUpperCase().padStart(width,'0');
+    const fields=[['Type',0,1,info?'Info':'Data','#f4bd90'],['ID',1,3,hex(fid,4),'#afccff'],['Size',3,7,size(bytes),'#e7bcff'],['Length',7,8,len+' B','#fee293'],['Seq',8,12,seq,'#a3f6c7']];
+    if(info){
+        const n=Math.min(len-5,raw[16]);
+        fields.push(['File CRC',12,16,hex(v.getUint32(12),8),'#ffd0a8'],['Name length',16,17,n,'#bcbeff'],['Name',17,17+n,new TextDecoder().decode(raw.subarray(17,17+n)),'#83edfa']);
+    }else fields.push(['Degree',12,end,ftnNeighbors(fid,seq,Math.ceil(bytes/len)).length,'#83edfa']);
+    fields.push(['CRC',end,end+4,hex(v.getUint32(end),8),'#ffb4ce']);
+    const dump=$('hexDump'),keys=$('packetFields'),cells=document.createDocumentFragment(),chips=document.createDocumentFragment();
+    const select=key=>{
+        selectedField=selectedField===key?'':key;
+        for(const button of keys.children)button.setAttribute('aria-pressed',String(button.dataset.field===selectedField));
+        for(const cell of dump.children)cell.classList.toggle('selected',cell.dataset.field===selectedField);
+        const match=dump.querySelector('.selected');if(match)dump.scrollTop=match.offsetTop-dump.offsetTop;
+    };
+    for(const [key,,,value,color] of fields){
+        const b=document.createElement('button');b.textContent=key+' '+value;b.style.setProperty('--ink',color);b.dataset.field=key;
+        b.setAttribute('aria-pressed',String(selectedField===key));b.onclick=()=>select(key);chips.append(b);
+    }
+    raw.forEach((byte,i)=>{
+        // Alternate offsets are visible only in the eight-byte layout.
+        if(i%8===0){
+            const offset=document.createElement('span');
+            offset.className=i%16===0?'offset':'offset half';
+            offset.textContent=hex(i,3);cells.append(offset);
+        }
+        const field=fields.find(f=>i>=f[1]&&i<f[2]);const cell=document.createElement('span');cell.textContent=hex(byte);
+        cell.style.setProperty('--ink',field?.[4]||'#8c8aaa');cell.dataset.field=field?.[0]||'Padding';
+        cell.title=cell.dataset.field+' ['+i+']';cell.classList.toggle('selected',cell.dataset.field===selectedField);cells.append(cell);
+    });
+    keys.replaceChildren(chips);dump.replaceChildren(cells);
+}
+// H is complex. Window before IFFT, align each observation to its strongest
+// path, then average power (not phase) so clock drift does not smear echoes.
+function observe({real,imag,ph,band}){
+    const {N,nCar,cp,fs}=band,pad=cp>>2;
+    if(!observation||observation.band!==band){
+        monitorFFT??=new OfdmFFT(N);
+        observation={band,count:0,power:new Float64Array(cp+2*pad+1),db:new Float32Array(nCar),r:new Float64Array(N),i:new Float64Array(N)};
+    }
+    const o=observation,{r,i,power,db}=o;o.ph=ph;
+    let mean=0;
+    for(let k=0;k<nCar;k++){
+        const amp=Math.hypot(real[k],imag[k]);mean+=amp;db[k]=amp;
+        const win=.5-.5*Math.cos(2*Math.PI*(k+.5)/nCar);r[k]=real[k]*win;i[k]=imag[k]*win;
+    }
+    mean/=nCar;
+    for(let k=0;k<nCar;k++)db[k]=20*Math.log10(Math.max(1e-6,db[k]/Math.max(mean,1e-20)));
+    r.fill(0,nCar);i.fill(0,nCar);monitorFFT.transform(r,i,true);
+    let peak=0,at=0;
+    for(let j=0;j<N;j++){r[j]=r[j]*r[j]+i[j]*i[j];if(r[j]>peak){peak=r[j];at=j}}
+    if(!peak)return;
+    o.count=Math.min(8,o.count+1);
+    let sum=0,m1=0,m2=0;
+    for(let j=0;j<power.length;j++){
+        const a=j-pad,t=a*1000/fs;
+        power[j]+=(r[(at+a+N)%N]/peak-power[j])/o.count;
+        if(a>=0&&a<=cp&&power[j]>=10**-2.5){sum+=power[j];m1+=t*power[j];m2+=t*t*power[j]}
+    }
+    o.rms=Math.sqrt(Math.max(0,m2/sum-(m1/sum)**2));
+}
+function plotResponse(c,w,h,impulse){
+    const o=observation;c.save();c.font='500 12px "Segoe UI",system-ui,sans-serif';c.textAlign='center';c.fillStyle='#ddd9fa';
+    if(!o?.count){c.fillText(receiving?'Waiting for OFDM lock':'Available in Receive',w/2,h/2);c.restore();return}
+    const {band:b,power,db}=o,guard=b.cp*1000/b.fs;
+    const x0=40,x1=w-17,y0=84,y1=h-94,low=impulse?-36:-30,high=impulse?0:10;
+    const x=f=>x0+f*(x1-x0),y=d=>y1-(y1-y0)*Math.min(1,Math.max(0,(d-low)/(high-low)));
+    c.textAlign='left';c.fillStyle='#bdb9e3';c.fillText(impulse?'Delay (ms)':'Carrier index',x0,65);
+    c.textAlign='right';c.fillStyle='#8af4dd';c.fillText(impulse?'RMS '+o.rms.toFixed(2)+' ms':'Relative gain',x1,65);
+    c.lineWidth=1;c.font='500 12px "Segoe UI",system-ui,sans-serif';
+    for(let k=0;k<=4;k++){
+        const d=high-k*(high-low)/4;c.strokeStyle='#aea7f335';c.beginPath();c.moveTo(x0,y(d));c.lineTo(x1,y(d));c.stroke();
+        c.fillStyle='#c7c2e1';c.fillText(k===0?d+' dB':d,x0-6,y(d)+3);
+    }
+    const ticks=impulse?[1/6,3/6,5/6]:[0,.5,1];
+    for(const f of ticks){
+        c.textAlign=impulse||f===.5?'center':f===0?'left':'right';const edge=impulse&&f===5/6;
+        c.fillStyle=edge?'#ffbc83':'#cec9ee';c.strokeStyle=edge?'#ffbc8399':'#bcb8ee45';
+        c.beginPath();c.moveTo(x(f),y0);c.lineTo(x(f),y1);c.stroke();
+        c.fillText(impulse?(edge?'CP ':'')+(guard*(1.5*f-.25)).toFixed(1):Math.round(f*(b.nCar-1)),x(f),y1+15);
+    }
+    const samples=impulse?power:db,n=samples.length;
+    const gradient=c.createLinearGradient(x0,0,x1,0);gradient.addColorStop(0,'#b39aff');gradient.addColorStop(1,'#72f5db');
+    c.strokeStyle=gradient;c.lineWidth=1.6;c.beginPath();
+    for(let k=0;k<n;k++)c.lineTo(x(k/(n-1)),y(impulse?10*Math.log10(Math.max(samples[k],1e-8)):samples[k]));
+    c.stroke();c.lineTo(x1,y1);c.lineTo(x0,y1);c.fillStyle='#7bdfff18';c.fill();
+    if(!impulse){
+        for(const [indices,col] of [[b.pilotPh[o.ph],'#ffbf83'],[b.metaIdx,'#cfacff']]){
+            c.fillStyle=col;for(const k of indices)c.fillRect(x(k/(n-1))-1.25,y(db[k])-1.25,2.5,2.5);
+        }
+        c.textAlign='right';c.fillStyle='#ffbf83';c.fillText('Pilot',x1-38,76);c.fillStyle='#cfacff';c.fillText('Meta',x1,76);
+    }
+    c.restore();
+}
+
+const historyRows=[], motion=matchMedia('(prefers-reduced-motion: reduce)');let last=-1000,wasLive=false;
+function draw(time){
+    requestAnimationFrame(draw);if(time-last<(motion.matches?300:45))return;last=time;
+    if(view===5){renderPacket();return}
+    const w=canvas.clientWidth,h=canvas.clientHeight,s=Math.min(2,devicePixelRatio||1);if(!w||!h)return;
+    if(canvas.width!==Math.round(w*s)||canvas.height!==Math.round(h*s)){canvas.width=Math.round(w*s);canvas.height=Math.round(h*s)}
+    const c=pen;c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,w,h);const t=motion.matches?0:time/1100;
+    const live=!!run?.analyser;if(live!==wasLive){historyRows.length=0;wasLive=live}
+    if(live)run.analyser.getFloatFrequencyData(run.freq);
+    const band=receiving?(run?.rx?.locked?run.rx.cfg:null):tuned;
+    const range=band?Math.min(24000,Math.max(3000,Math.ceil((band.fc+band.bw/2+300)/1000)*1000)):20000;
+    if(draw.range!==range){historyRows.length=0;draw.range=range}
+    function row(t){return Float32Array.from({length:180},(_,i)=>{
+        const x=i/179;if(live)return Math.max(0,Math.min(1,(run.freq[Math.round(x*range*2048/run.ctx.sampleRate)]+83)/55));
+        const wave=.44+.19*Math.sin(15*x+t)+.15*Math.cos(36*x-1.3*t)+.09*Math.sin(142*x+t*3)+.08*Math.cos(287*x-t);
+        return Math.max(0,wave*Math.sin(Math.PI*x)**1.5+.26*Math.exp(-((x-.64)**2)*90));
+    })}
+    if(!historyRows.length&&!live)for(let i=0;i<65;i++)historyRows.push(row(t-i*.05));
+    historyRows.unshift(row(t));if(historyRows.length>75)historyRows.pop();
+    const top=65,bottom=h-82,H=bottom-top;
+    const bg=c.createRadialGradient(w*.5,h*.52,0,w*.5,h*.5,w*.59);bg.addColorStop(0,'#292854');bg.addColorStop(1,'#111126');c.fillStyle=bg;c.fillRect(0,0,w,h);
+    c.fillStyle='#bbb6fa55';for(let i=1;i<115;i++)c.fillRect((i*89.15)%w,top+(i*123.31)%H,1.3,1.3);
+    if(view===3||view===4){plotResponse(c,w,h,view===4);return}
+    c.save();c.beginPath();c.rect(0,top-10,w,H+27);c.clip();
+    if(view===0){
+        const gradient=c.createLinearGradient(0,0,w,0);['#9662ff','#af8bff','#6ae0ff','#74fbd6'].forEach((v,i)=>gradient.addColorStop(i/3,v));
+        for(let j=28;j>=0;j--){const a=historyRows[j*2];if(!a)continue;const d=j/28,width=w*(.98-.29*d),base=bottom-d*H*.47;
+            c.beginPath();for(let i=0;i<a.length;i++){const x=(w-width)/2+i*width/179,y=base-a[i]*H*.55;c.lineTo(x,y)}
+            c.globalAlpha=1-.69*d;c.strokeStyle=gradient;c.lineWidth=j?1:2;c.stroke();c.lineTo(w,h);c.lineTo(0,h);c.fillStyle='#15152e60';c.fill();
+        }
+    }else if(view===1){
+        historyRows.forEach((a,j)=>a.forEach((v,i)=>{c.fillStyle=`hsl(${264-100*v} 85% ${10+65*v}%)`;c.fillRect(i*w/180,top+j*H/75,w/180+1,H/75+1)}));
+    }else{
+        const r=Math.min(w*.38,H*.43);c.translate(w/2,top+H/2);c.strokeStyle='#ac9ef953';c.lineWidth=1;
+        for(const f of [.5,1]){c.beginPath();c.arc(0,0,r*f,0,2*Math.PI);c.stroke()}
+        c.beginPath();c.moveTo(-r*1.5,0);c.lineTo(r*1.5,0);c.moveTo(0,-r);c.lineTo(0,r);c.stroke();
+        const points=run?.current?.points||(live?[]:null),mod=$('profile').selectedIndex;
+        const mapped=points||Array.from({length:1<<OFDM_MODS[mod].bpc},(_,i)=>{const p=[];ofdmMapSymbol(mod,Array.from({length:8},(_,j)=>(i>>j)&1),0,p);return p});
+        c.shadowBlur=points?0:10;c.shadowColor='#5ceadb';c.fillStyle='#70ffe3';for(const [x,y] of mapped){c.beginPath();c.arc(x*r*.85,-y*r*.85,points&&receiving?1.3:3,0,2*Math.PI);c.fill()}
+    }
+    c.restore();c.fillStyle='#bebadf';c.font='500 12px "Segoe UI",system-ui,sans-serif';c.textAlign='center';if(view!==2){
+        for(let i=0;i<=6;i+=2){
+            c.textAlign=i===0?'left':i===6?'right':'center';
+            c.fillText(Math.round(i*range/6)+' Hz',Math.round(12+(w-24)*i/6),bottom+13);
+        }
+    }else c.fillText(receiving?'Received I/Q':'Transmitted I/Q',w/2,bottom+13);
+}
+// Persist only transmitter controls, never the selected file or its contents.
+const txFields=['bandwidth','frequency','profile','fec','depth','length','red','volume'];
+const txKey=id=>'relay.tx.'+id;
+function restoreTx(){
+    for(const id of txFields){
+        const el=$(id);let value;
+        try{value=localStorage.getItem(txKey(id))}catch{break}
+        if(value===null)continue;
+        if(el.tagName==='SELECT'){
+            if([...el.options].some(o=>o.value===value))el.value=value;
+        }else if(id==='frequency'){
+            if(Number.isInteger(+value/100)&&+value>0&&+value<=topHz)el.value=value;
+        }else if(id==='volume'){
+            if(value!==''&&Number.isInteger(+value)&&+value>=0&&+value<=100)el.value=value;
+        }else if(value===''||(Number.isFinite(+value)&&+value>=1))el.value=value;
+    }
+    tuneInput(true);
+    $('level').textContent=$('volume').value+'%';
+}
+function saveTx(event){
+    const id=event.target.id;
+    if(!txFields.includes(id))return;
+    // Changing bandwidth may also clamp the centre frequency.
+    for(const key of id==='bandwidth'?['bandwidth','frequency']:[id]){
+        const el=$(key);
+        if(!el.validity.valid)continue;
+        try{localStorage.setItem(txKey(key),el.value)}catch{/* Storage may be disabled. */}
+    }
+}
+$('tx').addEventListener('input',saveTx);
+$('tx').addEventListener('change',saveTx);
+restoreTx();
+mode(false);
+requestAnimationFrame(draw);
+</script></body></html>
