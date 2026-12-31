@@ -3818,7 +3818,7 @@
         const OFDM_BETA_LO = 0.5, OFDM_BETA_HI = 0.85, OFDM_BETA_S0 = 6, OFDM_BETA_S1 = 14;
         // slope tracking: how far the window may wander per symbol (samples) → sets the Kalman gain of the delay-slope estimate;
         // reliability dead-band (dB): a symbol this much noisier than the running level counts as a glitch and updates the channel less
-        const OFDM_B_Q = 0.02, OFDM_REL_DB = 4;
+        const OFDM_B_Q = 0.12, OFDM_REL_DB = 4;
         const OFDM_REEQ = 1;                       // demodulate a symbol's data with the channel that already contains its own pilots
         const OFDM_DD = 1, OFDM_DD_BETA = 0.2;     // gated decision-directed refinement of the data carriers' channel estimate
         // pilot SNR (dB) above which decisions of each modulation (BPSK…256QAM) are reliable enough for the DD update
@@ -3980,7 +3980,7 @@
         }
 
         // Local Wiener interpolation tables.  For every NON-reference carrier: the M nearest reference cells and real
-        // weights w = (R + s2·I)^-1 · r_k, with R(Δ) = sinc(Δ·df·T)  (flat delay profile of total width T seconds,
+        // weights solving (R + s2·I)w = r_k + λ1, sum(w)=1, with R(Δ) = sinc(Δ·df·T)  (flat delay profile of total width T seconds,
         // centred on the bulk delay).  Reference cells themselves get an identity row: they take their own measured
         // increment exactly.  That matters: if the references were smoothed too, the in-between carriers would receive
         // updates inconsistent with the references, nobody observes that mismatch, and it random-walks away.
@@ -3995,7 +3995,10 @@
             let r = 0;
             for (let k = 0; k < nC; k++) {
                 while (r + 1 < m && rk[r + 1] <= k) r++;
-                let a = r + 1 - (M >> 1); a = Math.max(0, Math.min(m - M, a));
+                let a = Math.max(0, Math.min(m - M, r + 1 - (M >> 1)));
+                // Metadata makes spacing irregular: centre by distance, not count.
+                while (a > 0 && k - rk[a - 1] < rk[a + M - 1] - k) a--;
+                while (a + M < m && rk[a + M] - k < k - rk[a]) a++;
                 if (rk[r] === k) {                       // reference cell: take its own increment exactly (identity row)
                     for (let i = 0; i < M; i++) { idx[k * M + i] = a + i; w[k * M + i] = (a + i === r) ? 1 : 0; }
                     continue;
@@ -4014,7 +4017,23 @@
                 }
                 for (let i = 0; i < M; i++) { let sum = b[i]; for (let q = 0; q < i; q++) sum -= L[i * M + q] * y[q]; y[i] = sum / L[i * M + i]; }
                 for (let i = M - 1; i >= 0; i--) { let sum = y[i]; for (let q = i + 1; q < M; q++) sum -= L[q * M + i] * b[q]; b[i] = sum / L[i * M + i]; }
-                for (let i = 0; i < M; i++) { idx[k * M + i] = a + i; w[k * M + i] = b[i]; }
+                // Constrained Wiener interpolation: preserve a constant complex
+                // innovation after bulk-delay removal, even at the band edges.
+                // Reuse the factorisation to solve R z = 1.
+                for (let i = 0; i < M; i++) {
+                    let v = 1;
+                    for (let j = 0; j < i; j++) v -= L[i * M + j] * y[j];
+                    y[i] = v / L[i * M + i];
+                }
+                let sumB = 0, sumZ = 0;
+                for (let i = M - 1; i >= 0; i--) {
+                    let v = y[i];
+                    for (let j = i + 1; j < M; j++) v -= L[j * M + i] * y[j];
+                    y[i] = v / L[i * M + i];
+                    sumZ += y[i]; sumB += b[i];
+                }
+                const correction = (1 - sumB) / sumZ;
+                for (let i = 0; i < M; i++) { idx[k * M + i] = a + i; w[k * M + i] = b[i] + correction * y[i]; }
             }
             return { M, idx, w };
         }
@@ -4481,6 +4500,15 @@
                 const fr = this.fr;
                 if (this.start + this.len < this._need(fr.tau, fr.delta) + 64) return false;
                 const win = this._window(this._winStart(fr.tau, fr.delta), 1 + fr.delta);
+                // A muted symbol has no timing or phase observation. Coast rather
+                // than folding zero gain or a spurious clock correction into H.
+                if (!win.Yr.some(v => v !== 0) && !win.Yi.some(v => v !== 0)) {
+                    if (fr.sf !== 0) this.stats.metaBad++;
+                    fr.tau += this.cfg.symLen * (1 + fr.delta);
+                    fr.sf = (fr.sf + 1) % OFDM_SF;
+                    if (++fr.bad >= this.lossLimit) this._loss();
+                    return true;
+                }
                 const eq = this._equalize(win, fr.sf);
                 if (fr.sf === 0) this._train(eq); else this._data(eq);
                 return true;
@@ -4500,7 +4528,7 @@
                 const Xr = new Float64Array(nC), Xi = new Float64Array(nC), Wt = new Float64Array(nC);
                 let hSum = 0;
                 for (let k = 0; k < nC; k++) { Wt[k] = H.Hr[k] * H.Hr[k] + H.Hi[k] * H.Hi[k]; hSum += Wt[k]; }
-                const eps = 1e-3 * hSum / nC;                       // regulariser follows the channel level
+                const eps = Math.max(1e-30, 1e-3 * hSum / nC);                       // regulariser follows the channel level
                 for (let k = 0; k < nC; k++) {
                     const hr = H.Hr[k], hi = H.Hi[k], d = Wt[k] + eps;
                     Xr[k] = (win.Yr[k] * hr + win.Yi[k] * hi) / d;
@@ -4515,29 +4543,32 @@
                     w[p] = Wt[k] * Math.hypot(zr[p], zi[p]);
                 }
                 // Common phase a and delay slope b of this symbol, measured on the pilots.
-                //  1. coarse slope from the phase step between neighbouring pilots (unambiguous for any realistic timing error)
-                const dk = pil[1] - pil[0], mid = (nC - 1) / 2;
-                let sr = 0, si = 0;
-                for (let p = 1; p < nP; p++) {
-                    const ar = zr[p] * zr[p - 1] + zi[p] * zi[p - 1];
-                    const ai = zi[p] * zr[p - 1] - zr[p] * zi[p - 1];
-                    const ww = w[p] * w[p - 1], mag = Math.hypot(ar, ai) + 1e-30;
-                    sr += ww * ar / mag; si += ww * ai / mag;
+                // Bound the leverage of narrowband interferers. Search for a coherent
+                // phase ramp around the predicted window shift: a tiny error in a
+                // neighbouring-pilot phase step can wrap many times across a wide band.
+                const mid = (nC - 1) / 2;
+                const limit = 4 * w.slice().sort()[nP >> 1] + 1e-30;
+                for (let p = 0; p < nP; p++) w[p] = Math.min(w[p], limit);
+                const step = Math.PI / nC;
+                const radius = Math.ceil(2 * Math.PI * 12 / (cfg.N * step));
+                let b0 = fr.bS, best = 0, a0 = 0;
+                for (let j = -radius; j <= radius; j++) {
+                    const slope = fr.bS + j * step;
+                    let cr = 0, ci = 0;
+                    for (let p = 0; p < nP; p++) {
+                        const ph = -slope * (pil[p] - mid), c = Math.cos(ph), s = Math.sin(ph);
+                        const wt = w[p] / (Math.hypot(zr[p], zi[p]) + 1e-30);
+                        cr += wt * (zr[p] * c - zi[p] * s); ci += wt * (zr[p] * s + zi[p] * c);
+                    }
+                    const score = cr * cr + ci * ci;
+                    if (score > best) { best = score; b0 = slope; a0 = Math.atan2(ci, cr); }
                 }
-                const b0 = Math.atan2(si, sr) / dk;
-                //  2. refine: phase of every pilot after taking out the coarse slope is small → weighted least squares over ALL
-                //     pilots for the remaining common phase and slope (the neighbour-difference mean only really uses the two
-                //     end pilots; with 4000+ carriers that is the difference between ~0.3 and ~0.02 samples of precision)
-                let cr = 0, ci = 0;
-                for (let p = 0; p < nP; p++) {
-                    const ph = -b0 * (pil[p] - mid), c = Math.cos(ph), s = Math.sin(ph);
-                    cr += w[p] * (zr[p] * c - zi[p] * s); ci += w[p] * (zr[p] * s + zi[p] * c);
-                }
-                const a0 = Math.atan2(ci, cr);
                 let Sw = 0, Sx = 0, Sxx = 0, Sr = 0, Sxr = 0; const rp = new Float64Array(nP);
                 for (let p = 0; p < nP; p++) {
                     const x = pil[p] - mid, ph = -(a0 + b0 * x), c = Math.cos(ph), s = Math.sin(ph);
                     const r = Math.atan2(zr[p] * s + zi[p] * c, zr[p] * c - zi[p] * s);
+                    // Bounded influence for impulsive interference and isolated faded pilots.
+                    w[p] *= Math.min(1, 0.8 / (Math.abs(r) + 1e-12));
                     rp[p] = r; const ww = w[p];
                     Sw += ww; Sx += ww * x; Sxx += ww * x * x; Sr += ww * r; Sxr += ww * x * r;
                 }
@@ -4549,7 +4580,10 @@
                 const da = (Sr - db * Sx) / Math.max(Sw, 1e-30);
                 for (let p = 0; p < nP; p++) { const e = rp[p] - da - db * (pil[p] - mid); res2 += w[p] * e * e; }
                 const noise = Math.max(res2 / Math.max(Sw, 1e-30), 1e-6);                    // rad² per pilot
-                const varB = noise * Sw / Math.max(det, 1e-30);                                // var of the slope estimate
+                // Weighted regression variance must be invariant to microphone gain.
+                let leverage = 0;
+                for (let p = 0; p < nP; p++) leverage += (w[p] * (Sw * (pil[p] - mid) - Sx)) ** 2;
+                const varB = det > 1e-30 ? noise * leverage / (det * det) : Infinity;                                // var of the slope estimate
                 //  4. Kalman-style gain: the window can wander by Q_B per symbol (OFDM_B_Q samples); trust the measurement
                 //     as much as its precision allows.  Narrow band / low SNR → heavy smoothing as before (floor 0.12);
                 //     wide band at good SNR, or a sudden timing step → the new slope is taken almost at once.
@@ -4560,8 +4594,9 @@
                 let ar_ = 0, ai_ = 0;
                 for (let p = 0; p < nP; p++) {
                     const ph = -b * (pil[p] - mid), c = Math.cos(ph), s = Math.sin(ph);
-                    ar_ += w[p] * (zr[p] * c - zi[p] * s);
-                    ai_ += w[p] * (zr[p] * s + zi[p] * c);
+                    const wt = w[p] / (Math.hypot(zr[p], zi[p]) + 1e-30);
+                    ar_ += wt * (zr[p] * c - zi[p] * s);
+                    ai_ += wt * (zr[p] * s + zi[p] * c);
                 }
                 const a = Math.atan2(ai_, ar_);
                 for (let k = 0; k < nC; k++) {
@@ -4590,7 +4625,8 @@
                     const er = Xr[k] - ref[0], ei = Xi[k] - ref[1];
                     evm += Wt[k] * (er * er + ei * ei); evw += Wt[k];
                 }
-                return -10 * Math.log10(Math.max(evm / Math.max(evw, 1e-30), 1e-6));
+                if (!(evw > 1e-30) || !Number.isFinite(evm)) return -30;
+                return -10 * Math.log10(Math.max(evm / evw, 1e-6));
             }
 
             // meta word: 2 copies, maximal-ratio combining, CRC8
@@ -4638,14 +4674,9 @@
                 for (let k = 0; k < nC; k++) { eq.Xr[k] /= g2; eq.Xi[k] /= g2; }
                 for (let i = 0; i < n; i++) { qr[i] /= g2; qi[i] /= g2; }
                 if (beta <= 0 || eq.snr < 0) return;
-                // Adaptive update rate.  If the residual at the reference cells is just noise, keep beta small (averages the noise out);
-                // if it is clearly larger than the noise, the channel really moved (echo changed, people walking) → follow faster.
-                let resid = 0, rw = 0;
-                for (let i = 0; i < n; i++) if (use[i]) { const w = eq.Wt[refs[i].k], dr = qr[i] - 1; resid += w * (dr * dr + qi[i] * qi[i]); rw += w; }
-                resid /= Math.max(rw, 1e-30);
-                const noiseVar = Math.pow(10, -eq.snr / 10);
-                const excess = Math.max(0, resid - 2 * noiseVar);
-                beta = Math.min(0.9, beta + 2.5 * Math.sqrt(excess));
+                // A pilot error cannot also be its own independent noise estimate.
+                // Use coherence of neighbouring innovations below to distinguish
+                // channel motion from uncorrelated observation noise.
                 // ADDITIVE update (fixes "carrier collapses to 0"): direct channel measurement at each reference cell from the
                 // raw FFT bin (no regulariser, no 1/H), D = Hmeas - H, interpolated over frequency, then H += beta*D.
                 // H = 0 is no longer an absorbing state, so a deep fade can recover.
@@ -4654,6 +4685,7 @@
                 const Dr = new Float64Array(n), Di = new Float64Array(n), raw = [0, 0];
                 const sl = this._delayCenter(H), mid = (nC - 1) / 2;
                 for (let i = 0; i < n; i++) {
+                    if (!use[i]) continue;
                     const k = refs[i].k;
                     this._rawCell(eq, k, raw);
                     const mr = raw[0] * rr[i] + raw[1] * ri[i], mi = raw[1] * rr[i] - raw[0] * ri[i];
@@ -4661,7 +4693,37 @@
                     const ph = -sl * (k - mid), c = Math.cos(ph), sn = Math.sin(ph);
                     Dr[i] = er * c - ei * sn; Di[i] = er * sn + ei * c;
                 }
-                const { M, idx: wi, w: ww } = this.cur.wien;
+                // Limit isolated reference errors relative to the typical innovation.
+                const amps = [];
+                for (let i = 0; i < n; i++) if (use[i]) amps.push(Math.hypot(Dr[i], Di[i]));
+                amps.sort((a, b) => a - b);
+                const cap = 4 * amps[amps.length >> 1] + 1e-15;
+                let cross = 0, energy = 0, last = -1;
+                for (let i = 0; i < n; i++) if (use[i]) {
+                    const scale = Math.min(1, cap / (Math.hypot(Dr[i], Di[i]) + 1e-30));
+                    Dr[i] *= scale; Di[i] *= scale;
+                    if (last >= 0) {
+                        cross += 2 * (Dr[i] * Dr[last] + Di[i] * Di[last]);
+                        energy += Dr[i] ** 2 + Di[i] ** 2 + Dr[last] ** 2 + Di[last] ** 2;
+                    }
+                    last = i;
+                }
+                const motion = Math.min(1, Math.max(0, (cross / (energy + 1e-30) - 0.12) * 2));
+                beta *= 0.3 + 0.7 * motion;
+                // Never substitute zeros for unverified metadata. Rebuild the
+                // covariance on the actual pilot grid once per stagger phase.
+                let table = this.cur.wien;
+                if (!mw) {
+                    if (!this.cur.pilotWien) {
+                        const positions = [];
+                        for (let i = 0; i < n; i++) if (use[i]) positions.push(i);
+                        const t = ofdmWienerTables(nC, this.cur.pil, this.cfg.df, OFDM_WIEN_T, OFDM_WIEN_S2, OFDM_WIEN_M);
+                        for (let j = 0; j < t.idx.length; j++) t.idx[j] = positions[t.idx[j]];
+                        this.cur.pilotWien = t;
+                    }
+                    table = this.cur.pilotWien;
+                }
+                const { M, idx: wi, w: ww } = table;
                 for (let k = 0; k < nC; k++) {
                     let vr = 0, vi = 0;
                     for (let j = 0, o = k * M; j < M; j++, o++) { const q = wi[o], wt = ww[o]; vr += wt * Dr[q]; vi += wt * Di[q]; }
@@ -4678,7 +4740,9 @@
                 const H = this.fr.H, nC = this.cfg.nCar, raw = [0, 0], eps = eq.eps;
                 for (let k = 0; k < nC; k++) {
                     this._rawCell(eq, k, raw);
-                    const hr = H.Hr[k], hi = H.Hi[k], d = hr * hr + hi * hi + eps;
+                    const hr = H.Hr[k], hi = H.Hi[k];
+                    eq.Wt[k] = hr * hr + hi * hi;
+                    const d = eq.Wt[k] + eps;
                     eq.Xr[k] = (raw[0] * hr + raw[1] * hi) / d;
                     eq.Xi[k] = (raw[1] * hr - raw[0] * hi) / d;
                 }
@@ -4738,7 +4802,11 @@
                 let first = -1, last = -1;
                 for (let i = 0; i < wn; i++) if (e[(bi + i) % nP] >= thr) { if (first < 0) first = i; last = i; }
                 const cen = first < 0 ? wn / 2 : (first + last + 1) / 2;
-                const tauC = (bi + cen) * res;                       // seconds
+                // Unwrap the circular delay around the expected FFT margin. An
+                // extra pilot period is invisible on pilots but rotates data bins.
+                const centre = (bi + cen - 0.5) * res;
+                const expected = cfg.margin / cfg.fs - this.fr.Babs / (2 * Math.PI * cfg.df);
+                const tauC = centre + span * Math.round((expected - centre) / span);                       // seconds
                 return -2 * Math.PI * cfg.df * tauC;
             }
 
@@ -4767,7 +4835,16 @@
 
             _data(eq) {
                 const cfg = this.cfg, fr = this.fr, sf = fr.sf, nD = cfg.nData, known = this.known;
-                const meta = this._metaDecode(eq, sf);
+                let meta = this._metaDecode(eq, sf);
+                // If the channel moved, retry the original CRC-protected word
+                // after pilot-only tracking. Never guess a payload length.
+                let pilotRetry = false;
+                if ((!meta || meta.sf !== sf) && eq.snr > 1 && eq.snr > fr.snr - 9) {
+                    this._updateFromRefs(eq, sf, null, 0.6);
+                    this._reEqualize(eq);
+                    meta = this._metaDecode(eq, sf);
+                    pilotRetry = true;
+                }
                 if (!meta || meta.sf !== sf) {
                     fr.bad++; this.stats.metaBad++;
                     this._advance(eq);
@@ -4776,7 +4853,7 @@
                 }
                 fr.bad = 0;
                 const mw = ofdmMetaWord(meta.mod, meta.fec, meta.sf, meta.cnt);
-                const snr0 = this._pilotSnr(eq.Xr, eq.Xi, eq.Wt, sf);                  // pilot SNR before this symbol's update
+                const snr0 = eq.snr;                  // pilot SNR before this symbol's update
                 const betaBase = Math.max(OFDM_BETA_LO, Math.min(OFDM_BETA_HI, OFDM_BETA_LO + (OFDM_BETA_HI - OFDM_BETA_LO) * (snr0 - OFDM_BETA_S0) / (OFDM_BETA_S1 - OFDM_BETA_S0)));
                 // Reliability: a symbol whose pilots are far noisier than the running level (a glitch, a sample slip inside the
                 // symbol) must not be allowed to write half of its garbage into the channel estimate.  Kalman gain: with
@@ -4784,7 +4861,7 @@
                 const dSnr = snr0 + 10 * Math.log10(1.5 / (2 - betaBase)) - this.fr.snr;                  // dB vs the running level
                 const relR = Math.pow(10, Math.min(10, dSnr > -OFDM_REL_DB ? Math.max(dSnr, 0) : dSnr + OFDM_REL_DB) / 10);   // dead-band: normal fluctuation / tracking lag is not a glitch
                 const betaEff = Math.min(0.9, betaBase * relR / (betaBase * relR + 1 - betaBase));
-                this._updateFromRefs(eq, sf, mw, betaEff);          // refines eq.g and the channel – pilots + meta only
+                this._updateFromRefs(eq, sf, mw, pilotRetry ? 0 : betaEff);          // refines eq.g and the channel – pilots + meta only
                 if (OFDM_REEQ) this._reEqualize(eq);                 // data of THIS symbol is demodulated with the channel that already contains this symbol's pilots
                 // 元数据子载波的均衡结果（BPSK ±1，取 g 精调后的值），供星座图单独着色显示
                 const metaPts = [];
@@ -4813,7 +4890,7 @@
                     ofdmDemapSymbol(mod, xr, xi, bb, 0, dec);
                     if (Math.abs(xr - dec[0]) < gate && (bpc === 1 || Math.abs(xi - dec[1]) < gate)) {
                         good++;
-                        if (ddOn && dec[0] * dec[0] + dec[1] * dec[1] > 0.4) { ddK.push(k); ddR.push(dec[0]); ddI.push(dec[1]); }
+                        if (ddOn && eq.Wt[k] > 50 * eq.eps && dec[0] * dec[0] + dec[1] * dec[1] > 0.4) { ddK.push(k); ddR.push(dec[0]); ddI.push(dec[1]); }
                     }
                     const q0 = u * bpc;
                     for (let i = 0; i < bpc; i++) if (q0 + i < valid) bits.push(bb[i] ^ scr[q0 + i]);
