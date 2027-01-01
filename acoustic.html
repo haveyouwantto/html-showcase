@@ -60,7 +60,7 @@
 <svg class="art" viewBox="0 0 112 82" stroke="none" style="stroke:none"><ellipse cx="56" cy="74" rx="40" ry="5" fill="#e9e2fc"/><path fill="#b3a0f5" d="M14 23Q14 16 21 16H43L52 25H90Q98 25 98 33V65Q98 72 91 72H21Q14 72 14 65Z"/><g transform="rotate(9 60 35)"><rect x="37" y="6" width="46" height="54" rx="6" fill="#e4ddff"/><rect x="40" y="8" width="40" height="50" rx="5" fill="white"/><path d="M48 19H69M48 25H64" stroke="#aa98e9" stroke-width="3"/></g><path d="M13 37Q12 32 19 32H94Q101 32 100 39L96 66Q95 73 89 73H24Q18 73 17 66Z" fill="#7555d7"/><g style="color:#fff;stroke:currentColor;stroke-width:2;fill:none"><use href="#wave" x="40" y="36" width="32" height="32"/></g><path fill="#795bdb" d="M97 4l2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM8 45l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></svg>
 
 <strong id="filename">Drop a file here</strong><span id="detail">or <b>browse files</b> (64 MiB max)</span></button>
-<div class="settings"><label>Center frequency (Hz)<input id="frequency" type="number" inputmode="numeric" step="100" value="1800" min="1100" max="19100" required></label><label>Bandwidth<select id="bandwidth"></select></label><label>Modulation<select id="profile"><option>BPSK</option><option selected>QPSK</option><option>16-QAM</option><option>64-QAM</option><option>256-QAM</option><option>1024-QAM</option></select></label><label>Error correction<select id="fec"><option>None</option><option>RS 8 parity</option><option>RS 16 parity</option><option>RS 32 parity</option><option>RS 64 parity</option><option>Conv 3/4</option><option>Conv 2/3</option><option selected>Conv 1/2</option></select></label></div>
+<div class="settings"><label>Center frequency (Hz)<input id="frequency" type="number" inputmode="numeric" step="100" value="1800" min="1100" max="19100" required></label><label>Bandwidth<select id="bandwidth"></select></label><label>Mode<select id="profile"><option value="0">BPSK 1/4</option><option value="1">BPSK 1/3</option><option value="2">BPSK 1/2</option><option value="3">QPSK 1/3</option><option value="4" selected>QPSK 1/2</option><option value="5">QPSK 2/3</option><option value="6">QPSK 3/4</option><option value="7">16-QAM 1/2</option><option value="8">16-QAM 2/3</option><option value="9">16-QAM 3/4</option><option value="10">16-QAM 5/6</option><option value="11">64-QAM 2/3</option><option value="12">64-QAM 3/4</option><option value="13">64-QAM 5/6</option><option value="14">256-QAM 2/3</option><option value="15">256-QAM 3/4</option><option value="16">256-QAM 5/6</option><option value="17">1024-QAM 3/4</option><option value="18">1024-QAM 5/6</option></select></label><label>Guard interval<select id="gi"><option value="">Long, 85 ms</option><option value="1">Short, 21 ms</option></select></label></div>
 <details><summary>Fountain &amp; audio settings</summary><div class="settings"><label>Interleaving<select id="depth"><option selected>Off</option><option>4 symbols</option><option>8 symbols</option><option>16 symbols</option></select></label><label>Block size<select id="length"><option value="0">Automatic</option><option value="64">64 bytes</option><option value="96">96 bytes</option><option value="128">128 bytes</option><option value="255">255 bytes</option></select></label><label>Redundancy ×<input id="red" type="number" min="1" step="0.5" placeholder="Unlimited"></label><label>Volume <output id="level">65%</output><input type="range" id="volume" min="0" max="100" value="65"></label></div><small>Blank means continuous broadcast or 1.5× for WAV export.</small></details></div>
 <div id="rx" hidden><div class="line"><label for="mic">Microphone</label><button class="link" id="refresh">Refresh inputs</button></div><select id="mic"><option value="">System default</option></select><input type="file" id="recording" accept="audio/*,.wav" hidden><div class="results" id="results"></div></div>
 <div class="actions"><button class="primary" id="go" disabled><svg><use href="#wave"/></svg><span id="goLabel">Broadcast</span></button><button class="secondary" id="wav">Save WAV</button><button hidden class="primary stop" id="stop">■　Stop</button></div>
@@ -78,228 +78,85 @@
 </div>
 <script>
 'use strict';
-const GF_EXP = new Uint8Array(512);
-const GF_LOG = new Uint8Array(256);
-(function () {
-    let x = 1;
-    for (let i = 0; i < 255; i++) {
-        GF_EXP[i] = x;
-        GF_LOG[x] = i;
-        x <<= 1;
-        if (x & 0x100) x ^= 0x11d;
-    }
-    for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
-})();
-
-function gfMul(a, b) {
-    return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
-}
-
-function gfDiv(a, b) {
-    if (a === 0) return 0;
-    return GF_EXP[(GF_LOG[a] + 255 - GF_LOG[b]) % 255];
-}
-
-class ReedSolomon {
-    constructor(parity) {
-        this.P = parity;
-        // 生成多项式 g(x) = ∏(x - α^i), i = 0..P-1，高次在前
-        let g = [1];
-        for (let i = 0; i < parity; i++) {
-            const next = new Array(g.length + 1).fill(0);
-            for (let j = 0; j < g.length; j++) {
-                next[j] ^= g[j];
-                next[j + 1] ^= gfMul(g[j], GF_EXP[i]);
+// Quasi-cyclic irregular repeat-accumulate LDPC, n = 36*56 = 2016 bits.
+const LDPC_Z=56,LDPC_NB=36;
+const LDPC_RATES={'1/4':9,'1/3':12,'1/2':18,'2/3':24,'3/4':27,'5/6':30};
+function ldpcBuild(kb,high,highDeg){
+    const Z=LDPC_Z,mb=LDPC_NB-kb,rows=Array.from({length:mb},()=>[]),cols=[];
+    let s=1234567+kb;const rnd=n=>{s=(s*16807)%2147483647;return s%n};
+    // dual diagonal parity part, first parity column of weight 3 (solvable encoder)
+    const mid=mb>>1,parity=[];
+    parity.push([[0,1],[mid,0],[mb-1,1]]);
+    for(let j=1;j<mb;j++)parity.push([[j-1,0],[j,0]]);
+    const add=(col,list)=>{for(const [r,sh] of list)rows[r].push([col,sh])};
+    parity.forEach((l,j)=>add(kb+j,l));
+    // number of short cycles a new edge (row r, shift sh) would close
+    const four=(mine,r,sh)=>{let c=0;for(const [c2,s2] of rows[r])for(const [r0,s0] of mine){
+        const e=rows[r0].find(x=>x[0]===c2);if(e&&((s0-e[1]+s2-sh)%Z+Z)%Z===0)c++;}return c};
+    const six=(mine,r,sh)=>{let c=0;for(const [c2,s2] of rows[r])for(const [r0,s0] of mine)for(const [c3,s3] of rows[r0]){
+        if(c3===c2)continue;for(let r1=0;r1<mb;r1++){if(r1===r||r1===r0)continue;const a=rows[r1].find(x=>x[0]===c3),b=rows[r1].find(x=>x[0]===c2);
+        if(a&&b&&((sh-s0+s3-a[1]+b[1]-s2)%Z+Z)%Z===0)c++;}}return c};
+    const order=[...Array(kb).keys()];
+    for(const col of order){
+        const deg=Math.min(mb,col<high?highDeg:3),mine=[];
+        for(let d=0;d<deg;d++){
+            const free=[...Array(mb).keys()].filter(r=>!mine.some(m=>m[0]===r));
+            const low=Math.min(...free.map(r=>rows[r].length));
+            let best=null;
+            for(const r of free.filter(r=>rows[r].length<=low+1))for(let t=0;t<14;t++){
+                const sh=rnd(Z),cost=four(mine,r,sh)*1e4+six(mine,r,sh)*10+(rows[r].length-low);
+                if(!best||cost<best.cost)best={r,sh,cost};
             }
-            g = next;
+            mine.push([best.r,best.sh]);rows[best.r].push([col,best.sh]);
         }
-        this.gen = g;
     }
-
-    encode(msg) {
-        const P = this.P, gen = this.gen;
-        const par = new Array(P).fill(0);
-        for (let i = 0; i < msg.length; i++) {
-            const fb = msg[i] ^ par[0];
-            par.shift();
-            par.push(0);
-            if (fb !== 0) {
-                for (let j = 0; j < P; j++) par[j] ^= gfMul(gen[j + 1], fb);
-            }
-        }
-        return par;
+    return {kb,mb,mid,Z,rows,k:kb*Z,n:LDPC_NB*Z,flat:rows.map(l=>l.map(([c,sh])=>Int32Array.from({length:Z},(_,z)=>c*Z+(z+sh)%Z)))};
+}
+function ldpcEncode(code,info){ // info: Uint8Array of k bits -> n bits
+    const {Z,kb,mb,mid,rows,n}=code,x=new Uint8Array(n);x.set(info);
+    const acc=Array.from({length:mb},()=>new Uint8Array(Z));
+    rows.forEach((l,r)=>{for(const [c,sh] of l)if(c<kb)for(let z=0;z<Z;z++)acc[r][z]^=x[c*Z+(z+sh)%Z]});
+    // summing every check row leaves the first parity block (shift 0, from the middle row)
+    const p0=new Uint8Array(Z);for(let r=0;r<mb;r++)for(let z=0;z<Z;z++)p0[z]^=acc[r][z];
+    x.set(p0,kb*Z);
+    const prev=new Uint8Array(Z);
+    for(let r=0;r<mb-1;r++){
+        const p=new Uint8Array(Z);
+        for(let z=0;z<Z;z++){let v=acc[r][z]^prev[z];if(r===0)v^=p0[(z+1)%Z];if(r===mid)v^=p0[z];p[z]=v}
+        x.set(p,(kb+1+r)*Z);prev.set(p);
     }
-
-    // cw = 数据 + 校验。返回 { ok, errors, data }
-    decode(cw) {
-        const P = this.P, n = cw.length;
-        if (n <= P || n > 255) return { ok: false, errors: 0, data: null };
-        const r = cw.slice();
-
-        const S = new Array(P);
-        let clean = true;
-        for (let j = 0; j < P; j++) {
-            let s = 0;
-            const a = GF_EXP[j];
-            for (let i = 0; i < n; i++) s = gfMul(s, a) ^ r[i];
-            S[j] = s;
-            if (s) clean = false;
-        }
-        if (clean) return { ok: true, errors: 0, data: r.slice(0, n - P) };
-
-        // Berlekamp-Massey：求错误位置多项式 lam（低次在前）
-        let lam = [1], prev = [1], L = 0, m = 1, b = 1;
-        for (let k = 0; k < P; k++) {
-            let d = S[k];
-            for (let i = 1; i <= L; i++) d ^= gfMul(lam[i] || 0, S[k - i]);
-            if (d === 0) {
-                m++;
-            } else {
-                const t = lam.slice();
-                const coef = gfDiv(d, b);
-                while (lam.length < prev.length + m) lam.push(0);
-                for (let i = 0; i < prev.length; i++) lam[i + m] ^= gfMul(coef, prev[i]);
-                if (2 * L <= k) {
-                    L = k + 1 - L;
-                    prev = t;
-                    b = d;
-                    m = 1;
-                } else {
-                    m++;
+    return x;
+}
+// Layered normalized min-sum. llr: positive means bit 1. Returns {ok, bits}.
+function ldpcDecode(code,llr,iterations=40,alpha=.8){
+    const {Z,flat,n,k}=code,L=new Float32Array(n);
+    for(let i=0;i<n;i++)L[i]=-llr[i]; // internal sign: positive means 0
+    const msg=code.flat.map(l=>new Float32Array(l.length*Z));
+    const q=new Float32Array(40);
+    for(let it=0;it<iterations;it++){
+        let bad=0;
+        for(let r=0;r<flat.length;r++){
+            const edges=flat[r],d=edges.length,m=msg[r];
+            for(let z=0;z<Z;z++){
+                let m1=1e9,m2=1e9,at=0,sign=0,par=0;
+                for(let e=0;e<d;e++){
+                    const v=L[edges[e][z]]-m[e*Z+z];q[e]=v;
+                    const a=v<0?-v:v;if(v<0)sign^=1;if(L[edges[e][z]]<0)par^=1;
+                    if(a<m1){m2=m1;m1=a;at=e}else if(a<m2)m2=a;
+                }
+                bad|=par;
+                for(let e=0;e<d;e++){
+                    const mag=alpha*(e===at?m2:m1),out=(sign^(q[e]<0))?-mag:mag;
+                    m[e*Z+z]=out;L[edges[e][z]]=q[e]+out;
                 }
             }
         }
-        if (L === 0 || L > (P >> 1)) return { ok: false, errors: 0, data: null };
-        for (let i = L + 1; i < lam.length; i++) if (lam[i]) return { ok: false, errors: 0, data: null };
-
-        // Chien 搜索
-        const errDeg = [];
-        for (let i = 0; i < n; i++) {
-            const xinv = GF_EXP[(255 - i) % 255];
-            let v = 0, xp = 1;
-            for (let j = 0; j <= L; j++) {
-                v ^= gfMul(lam[j], xp);
-                xp = gfMul(xp, xinv);
-            }
-            if (v === 0) errDeg.push(i);
-        }
-        if (errDeg.length !== L) return { ok: false, errors: 0, data: null };
-
-        // 误差值多项式 Ω(x) = S(x)Λ(x) mod x^P
-        const omega = new Array(P).fill(0);
-        for (let i = 0; i < P; i++) {
-            let v = 0;
-            for (let j = 0; j <= Math.min(i, L); j++) v ^= gfMul(lam[j], S[i - j]);
-            omega[i] = v;
-        }
-
-        // Forney
-        for (const i of errDeg) {
-            const X = GF_EXP[i];
-            const xinv = GF_EXP[(255 - i) % 255];
-            let om = 0, xp = 1;
-            for (let j = 0; j < P; j++) {
-                om ^= gfMul(omega[j], xp);
-                xp = gfMul(xp, xinv);
-            }
-            let dv = 0;
-            const xinv2 = gfMul(xinv, xinv);
-            xp = 1; // xinv^(j-1) 对奇数 j，从 j=1 开始 => xinv^0
-            for (let j = 1; j <= L; j += 2) {
-                dv ^= gfMul(lam[j], xp);
-                xp = gfMul(xp, xinv2);
-            }
-            if (dv === 0) return { ok: false, errors: 0, data: null };
-            const e = gfMul(X, gfDiv(om, dv));
-            r[n - 1 - i] ^= e;
-        }
-
-        // 复验校正子
-        for (let j = 0; j < P; j++) {
-            let s = 0;
-            const a = GF_EXP[j];
-            for (let i = 0; i < n; i++) s = gfMul(s, a) ^ r[i];
-            if (s) return { ok: false, errors: 0, data: null };
-        }
-        return { ok: true, errors: L, data: r.slice(0, n - P) };
+        if(!bad&&it>0)break;
     }
-}
-
-const CC_PROFILES = {
-    1: { name: '3/4', P1: [1, 1, 0], P2: [1, 0, 1], depth: 64 },
-    2: { name: '2/3', P1: [1, 1], P2: [1, 0], depth: 56 },
-    3: { name: '1/2', P1: [1], P2: [1], depth: 48 }
-};
-const CC_G1 = 0x79;   // 0o171 = 1111001
-const CC_G2 = 0x5B;   // 0o133 = 1011011
-
-const CC_OUT = new Uint8Array(128);   // reg(7bit) -> (c1<<1)|c2
-(function () {
-    const par = x => { x ^= x >> 4; x ^= x >> 2; x ^= x >> 1; return x & 1; };
-    for (let reg = 0; reg < 128; reg++) {
-        CC_OUT[reg] = (par(reg & CC_G1) << 1) | par(reg & CC_G2);
-    }
-})();
-
-class ViterbiDecoder {
-    constructor(depth) {
-        this.depth = depth;
-        this.L = 256;
-        this.pm = new Int32Array(64).fill(1 << 20);
-        this.pm[0] = 0;
-        this.npm = new Int32Array(64);
-        this.surv = new Uint8Array(this.L * 64);
-        this.n = 0; // 已处理的网格步数
-    }
-
-    // r1, r2 取 0/1，2 表示该位被删余(擦除)
-    step(r1, r2) {
-        const pm = this.pm, npm = this.npm, surv = this.surv;
-        const base = (this.n % this.L) * 64;
-        let min = 1 << 30;
-        for (let ns = 0; ns < 64; ns++) {
-            const b = ns >> 5;
-            const s0 = (ns & 31) << 1, s1 = s0 | 1;
-            const o0 = CC_OUT[(b << 6) | s0], o1 = CC_OUT[(b << 6) | s1];
-            let m0 = pm[s0], m1 = pm[s1];
-            if (r1 !== 2) { m0 += (r1 !== (o0 >> 1)) ? 1 : 0; m1 += (r1 !== (o1 >> 1)) ? 1 : 0; }
-            if (r2 !== 2) { m0 += (r2 !== (o0 & 1)) ? 1 : 0; m1 += (r2 !== (o1 & 1)) ? 1 : 0; }
-            if (m1 < m0) { npm[ns] = m1; surv[base + ns] = 1; if (m1 < min) min = m1; }
-            else { npm[ns] = m0; surv[base + ns] = 0; if (m0 < min) min = m0; }
-        }
-        for (let s = 0; s < 64; s++) npm[s] -= min;
-        this.pm = npm;
-        this.npm = pm;
-        this.n++;
-    }
-
-    bestState() {
-        let best = 0, bm = this.pm[0];
-        for (let s = 1; s < 64; s++) if (this.pm[s] < bm) { bm = this.pm[s]; best = s; }
-        return best;
-    }
-
-    // 从当前最优状态回溯 depth 步，得到第 (n-depth) 步的输入比特
-    bitAt(depth) {
-        let st = this.bestState();
-        for (let k = 0; k < depth; k++) {
-            const x = this.surv[((this.n - 1 - k) % this.L) * 64 + st];
-            st = ((st & 31) << 1) | x;
-        }
-        return st >> 5;
-    }
-
-    // 已知第 tEnd 步结束时编码器处于全零状态：从那里回溯，取出第 from..to 步(含)的输入比特
-    flushRange(tEnd, from, to) {
-        const res = [];
-        let st = 0;
-        for (let k = tEnd; k >= from; k--) {
-            if (k <= to) res.push(st >> 5);
-            const x = this.surv[((k - 1) % this.L) * 64 + st];
-            st = ((st & 31) << 1) | x;
-        }
-        return res.reverse();
-    }
+    let ok=true;
+    for(let r=0;ok&&r<flat.length;r++)for(let z=0;z<Z;z++){let p=0;for(const e of flat[r])p^=L[e[z]]<0;if(p){ok=false;break}}
+    const bits=new Uint8Array(k);for(let i=0;i<k;i++)bits[i]=L[i]<0?1:0;
+    return {ok,bits};
 }
 
 const FTN_SYNC = 0xD391A7C5;
@@ -916,9 +773,9 @@ function ofdmMapSymbol(mod, bits, o, out) {         // reads bpc bits, writes ou
     out[1] = (2 * nq - (L - 1)) * sc;
 }
 
-function ofdmConfig(fs, fc, bw, legacy=false) {
+function ofdmConfig(fs, fc, bw, legacy=false, short=false) {
     const N = 1 << Math.round(Math.log2(0.3413 * fs));
-    const cp = N >> OFDM_CP_SHIFT, symLen = N + cp, df = fs / N;
+    const cp = N >> (short ? 4 : OFDM_CP_SHIFT), symLen = N + cp, df = fs / N;
     bw = Math.max(bw, 600);
     let lo = Math.max(fc - bw / 2, 200), hi = Math.min(fc + bw / 2, fs / 2 - 400);
     if (hi - lo < 600) throw RangeError("Band is outside the audio range");
@@ -966,8 +823,8 @@ function ofdmConfig(fs, fc, bw, legacy=false) {
     for (let j = 0; j < nData; j++) perm[j] = (j * S) % nData;
     const margin = Math.round(0.25 * cp);          // FFT window starts `margin` samples before the end of the CP
     return {
-        fs, fc, bw, N, cp, symLen, df, kLo, kHi, nCar, pilotIdx, metaIdx, dataIdx, nData, perm, pilotPh, dataPh, PH,
-        sync,fixed,original:legacy?null:ofdmConfig(fs,fc,bw,true),
+        fs, fc, bw, short, N, cp, symLen, df, kLo, kHi, nCar, pilotIdx, metaIdx, dataIdx, nData, perm, pilotPh, dataPh, PH,
+        sync,fixed,
         kc: kLo + (nCar - 1) / 2,
         margin,
         W: Math.min(320, margin >> 1)              // WOLA half-overlap (ramp is 2W long)
@@ -1036,9 +893,9 @@ class OfdmStreamTx {
             Xr.fill(0);Xi.fill(0);
             cfg.pilotPh[phase].forEach((k,p)=>Xr[k]=1-2*known.pb[p]);
             cfg.sync.forEach((k,i)=>Xr[k]=known.sync[phase][i]);
-            const header=ofdmMetaWord(m,index);
-            cfg.metaIdx.forEach((k,j)=>Xr[k]=-(1-2*known.ms[j])*(1-2*header[j%32]));
-            const bpc=OFDM_MODS[mod].bpc, bits=ftnBytesToBits(bytes);
+            const header=headerBits(m,index);
+            cfg.metaIdx.forEach((k,j)=>Xr[k]=-(1-2*known.ms[j])*(1-2*header[phase*64+j]));
+            const bpc=OFDM_MODS[mod].bpc, bits=bytes;
             const mask=ofdmLfsr(0x55AA55+7919*(index+1),cfg.nData*bpc);
             for(let i=0;i<bits.length;i++)mask[i]^=bits[i];
             const pt=[0,0];
@@ -1204,49 +1061,92 @@ class OfdmResampler {
 const stepHz=100, topHz=20000, widths=[600,900,1200,1800,2400,3000,4000,6000,8000,12000,16000];
 const cfg=ofdmConfig(48000,1800,1800);
 function validBand(fc,bw){return fc-bw/2>=200 && fc+bw/2<=topHz}
-function capacity(c){return c.bw===4000?128:Math.floor(c.nData/8)}
 function bandSeed(c){return c.fc===3000&&c.bw===4000?0:((c.fc/stepHz)*64+c.bw/stepHz)*4513}
-function netRate(m,c){return Math.round(capacity(c)*m.bytes*m.lanes*8*c.fs/(128*c.symLen))}
+function netRate(m,c){return Math.round(c.nData*m.lanes*m.bytes*8/m.bits*c.fs/c.symLen)}
 // Each bandwidth determines the bytes per lane. The control word is separate
 // from the continuously interleaved main service channel (MSC).
-const depths=[1,4,8,16], parity=[0,8,16,32,64], coding=['None','RS 8','RS 16','RS 32','RS 64','CC 3/4','CC 2/3','CC 1/2'];
-const codecs=parity.map(p=>p?new ReedSolomon(p):null);
-const indexMask=65535;
-function format(mod,fec,di){
-    const lanes=OFDM_MODS[mod].bpc, depth=depths[di];
-    const bytes=fec<5?128-parity[fec]:[95,84,63][fec-5];
-    return {mod,fec,di,lanes,depth,bytes,tag:(mod<<5)|(fec<<2)|di};
+const depths=[1,4,8,16];
+const FORMAT_VERSION=2,indexMask=(1<<19)-1,LDPC_N=36*LDPC_Z;
+// One MCS number selects modulation and code rate. Rates 1/4 and 1/3 repeat
+// the rate-1/2 codeword; bits is what one block occupies on air.
+const CODE_BITS={'1/4':4032,'1/3':3024,'1/2':2016,'2/3':2016,'3/4':2016,'5/6':2016};
+const CODE_SHAPE={'1/2':[5,11],'2/3':[5,11],'3/4':[5,11],'5/6':[4,6]};
+const MCS=[[0,['1/4','1/3','1/2']],[1,['1/3','1/2','2/3','3/4']],[2,['1/2','2/3','3/4','5/6']],
+    [3,['2/3','3/4','5/6']],[4,['2/3','3/4','5/6']],[5,['3/4','5/6']]]
+    .flatMap(([mod,rates])=>rates.map(rate=>({mod,rate})));
+const codeCache={};
+function ldpcCode(rate){
+    const mother=rate==='1/4'||rate==='1/3'?'1/2':rate;
+    return codeCache[mother]||(codeCache[mother]=ldpcBuild(LDPC_RATES[mother],...CODE_SHAPE[mother]));
 }
-function ofdmMetaWord(m,index){
-    const b=new Uint8Array(32), value=(m.tag<<16)|(index&indexMask);
-    for(let i=0;i<24;i++)b[i]=(value>>>(23-i))&1;
-    const crc=ofdmCrc8(b.subarray(0,24));
-    for(let i=0;i<8;i++)b[24+i]=(crc>>>(7-i))&1;
-    return b;
+function format(mcs,di){
+    const {mod,rate}=MCS[mcs],kb=LDPC_RATES[rate==='1/4'||rate==='1/3'?'1/2':rate];
+    return {mcs,mod,rate,di,depth:depths[di],lanes:OFDM_MODS[mod].bpc,
+        bits:CODE_BITS[rate],bytes:kb*LDPC_Z/8-2,tag:(mcs<<2)|di};
 }
-function readHeader(b){
-    let h=0;for(let i=0;i<24;i++)h=h*2+b[i];
-    const mod=(h>>>21)&7;
-    if(mod>=OFDM_MODS.length||ofdmCrc8(b.subarray(0,24))!==b.subarray(24).reduce((a,v)=>2*a+v,0))return null;
-    return {...format(mod,(h>>>18)&7,(h>>>16)&3),index:h&indexMask};
+const modeName=m=>OFDM_MODS[m.mod].name+' '+m.rate;
+function crc16(b,from,to){
+    let c=0xFFFF;
+    for(let i=from;i<to;i++){c^=b[i]<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}
+    return c;
 }
-function encodeWord(msg,m){
-    const cw=new Uint8Array(128);
-    if(m.fec<5){cw.set(msg);if(m.fec)cw.set(codecs[m.fec].encode(msg),msg.length);return cw}
-    // Terminated K=7 punctured coding. Six zero tail bits restore state 0.
-    const {P1,P2}=CC_PROFILES[m.fec-4];let state=0,p=0;
-    for(let i=0;i<msg.length*8+6;i++){
-        const reg=(((msg[i>>3]>>>(7-i%8))&1)<<6)|state;state=reg>>1;
-        const o=CC_OUT[reg];
-        for(let a=0;a<2;a++)if((a?P2:P1)[i%P1.length]){
-            cw[p>>3]|=((o>>>(1-a))&1)<<(7-p%8);p++;
+function encodeBlock(payload,m){
+    const code=ldpcCode(m.rate),data=new Uint8Array(code.k/8);data.set(payload);
+    const crc=crc16(data,0,data.length-2);data[data.length-2]=crc>>8;data[data.length-1]=crc&255;
+    const word=ldpcEncode(code,ftnBytesToBits(data));
+    return Uint8Array.from({length:m.bits},(_,i)=>word[i%word.length]);
+}
+function decodeBlock(soft,m){
+    const code=ldpcCode(m.rate),llr=new Float32Array(code.n);
+    for(let i=0;i<soft.length;i++)llr[i%code.n]+=soft[i];
+    for(let i=0;i<llr.length;i++)llr[i]=Math.max(-30,Math.min(30,llr[i]));
+    const result=ldpcDecode(code,llr),data=new Uint8Array(code.k/8);
+    for(let i=0;i<code.k;i++)data[i>>3]|=result.bits[i]<<(7-i%8);
+    const end=data.length-2,ok=result.ok&&crc16(data,0,end)===((data[end]<<8)|data[end+1]);
+    return {ok,data:data.subarray(0,end)};
+}
+// Header: version, MCS, depth, symbol-pair number, CRC-16. It is coded with a
+// K=7 rate-1/3 code, punctured to 128 bits, and sent across an even/odd pair.
+const HEADER_INFO=44,HEADER_TAIL=6,HEADER_BITS=128;
+const HEADER_OUT=Array.from({length:128},(_,r)=>[0o133,0o171,0o165].map(g=>{let v=r&g,p=0;for(;v;v>>=1)p^=v&1;return p}));
+const HEADER_KEEP=(()=>{const total=(HEADER_INFO+HEADER_TAIL)*3,drop=total-HEADER_BITS,keep=[];
+    for(let i=0;i<total;i++)if(Math.floor((i+1)*drop/total)===Math.floor(i*drop/total))keep.push(i);return keep})();
+function headerBits(m,index){
+    const info=new Uint8Array(HEADER_INFO);let at=0;
+    const put=(v,n)=>{for(let i=n-1;i>=0;i--)info[at++]=(v>>>i)&1};
+    put(FORMAT_VERSION,3);put(m.mcs,5);put(m.di,2);put((index&indexMask)>>1,18);
+    let crc=0xFFFF;for(let i=0;i<at;i++){const top=(crc>>15)^info[i];crc=(crc<<1)&0xFFFF;if(top)crc^=0x1021}
+    put(crc,16);
+    const all=[];let state=0;
+    for(let i=0;i<HEADER_INFO+HEADER_TAIL;i++){const reg=((info[i]||0)<<6)|state;state=reg>>1;all.push(...HEADER_OUT[reg])}
+    return Uint8Array.from(HEADER_KEEP,i=>all[i]);
+}
+// soft: 128 values, positive meaning bit 1. Returns the format and pair number.
+function readHeader(soft){
+    const steps=HEADER_INFO+HEADER_TAIL,all=new Float64Array(steps*3),surv=new Uint8Array(steps*64);
+    HEADER_KEEP.forEach((i,j)=>all[i]=soft[j]);
+    let pm=new Float64Array(64).fill(-1e18),next=new Float64Array(64);pm[0]=0;
+    for(let i=0;i<steps;i++){
+        for(let ns=0;ns<64;ns++){
+            const s0=(ns&31)<<1,top=(ns>>5)<<6;let best=-Infinity,from=0;
+            for(let b=0;b<2;b++){
+                const o=HEADER_OUT[top|s0|b];let v=pm[s0|b];
+                for(let a=0;a<3;a++)v+=o[a]?all[i*3+a]:-all[i*3+a];
+                if(v>best){best=v;from=b}
+            }
+            next[ns]=best;surv[i*64+ns]=from;
         }
+        [pm,next]=[next,pm];
     }
-    return cw;
+    const info=new Uint8Array(HEADER_INFO);let state=0;
+    for(let i=steps-1;i>=0;i--){if(i<HEADER_INFO)info[i]=state>>5;state=((state&31)<<1)|surv[i*64+state]}
+    let at=0;const get=n=>{let v=0;while(n--)v=v*2+info[at++];return v};
+    const version=get(3),mcs=get(5),di=get(2),pair=get(18);
+    let crc=0xFFFF;for(let i=0;i<at;i++){const top=(crc>>15)^info[i];crc=(crc<<1)&0xFFFF;if(top)crc^=0x1021}
+    if(get(16)!==crc||version!==FORMAT_VERSION||mcs>=MCS.length)return null;
+    return {m:format(mcs,di),pair};
 }
-// Soft decisions: how strongly each bit leans towards 1 (positive) or 0, scaled
-// by carrier power so that faded carriers count for less in the Viterbi decoder.
-// Square Gray QAM separates into two axes, which stays fast up to 1024QAM.
+// Soft decisions, positive meaning bit 1, weighted by carrier quality.
 function softBits(mod,x,y,weight,out,o){
     const bpc=OFDM_MODS[mod].bpc;
     if(bpc===1){out[o]=weight*4*x;return}
@@ -1261,46 +1161,18 @@ function softBits(mod,x,y,weight,out,o){
         for(let j=0;j<m;j++)out[o+axis*m+j]=weight*(zero[j]-one[j]);
     }
 }
-function decodeSoft(soft,m,lost){
-    const {P1,P2}=CC_PROFILES[m.fec-4],n=m.bytes*8+6,surv=new Uint8Array(n*64);
-    let pm=new Float64Array(64).fill(1e18),next=new Float64Array(64),p=0;pm[0]=0;
-    const take=()=>{const a=p++;return lost[a>>3]?0:soft[a]};
-    const cost=(bit,l)=>bit?Math.max(-l,0):Math.max(l,0);
-    for(let i=0;i<n;i++){
-        const a=P1[i%P1.length]?take():0,b=P2[i%P2.length]?take():0;
-        for(let ns=0;ns<64;ns++){
-            const s0=(ns&31)<<1,s1=s0|1,o0=CC_OUT[((ns>>5)<<6)|s0],o1=CC_OUT[((ns>>5)<<6)|s1];
-            const m0=pm[s0]+cost(o0>>1,a)+cost(o0&1,b),m1=pm[s1]+cost(o1>>1,a)+cost(o1&1,b);
-            if(m1<m0){next[ns]=m1;surv[i*64+ns]=1}else next[ns]=m0;
-        }
-        [pm,next]=[next,pm];
-    }
-    const data=new Uint8Array(m.bytes);let state=0;
-    for(let i=n-1;i>=0;i--){if(i<n-6)data[i>>3]|=(state>>5)<<(7-i%8);state=((state&31)<<1)|surv[i*64+state]}
-    return {ok:true,data,errors:0};
-}
-function decodeWord(cw,m,lost){
-    if(m.fec===0)return {ok:true,data:cw,errors:0};
-    if(m.fec<5)return codecs[m.fec].decode(cw);
-    const {P1,P2}=CC_PROFILES[m.fec-4],v=new ViterbiDecoder(64),n=m.bytes*8+6;
-    v.L=n;v.surv=new Uint8Array(n*64);let p=0;
-    const take=()=>{const a=p++;return lost[a>>3]?2:(cw[a>>3]>>>(7-a%8))&1};
-    for(let i=0;i<n;i++)v.step(P1[i%P1.length]?take():2,P2[i%P2.length]?take():2);
-    const data=new Uint8Array(m.bytes);let state=0;
-    for(let i=n-1;i>=0;i--){if(i<n-6)data[i>>3]|=(state>>5)<<(7-i%8);state=((state&31)<<1)|v.surv[i*64+state]}
-    return {ok:true,data,errors:0};
-}
 function autoLength(size){return size>262144?255:size>65536?128:size>8192?96:64}
 class FountainTx {
     constructor(file,m,red=0,L=0,band=cfg){
-        this.band=band;this.width=capacity(band);
+        this.band=band;
         this.ps=new FountainPacketSource(file.bytes,file.name,{L:L||autoLength(file.bytes.length),redundancy:red,infoEvery:8,fid:file.fid});
         this.tx=new OfdmStreamTx(band,{mod:m.mod});this.m=m;this.pending=m;this.index=-1;
-        this.packet=null;this.at=0;this.tail=0;this.done=false;this.resetPipe();
+        this.packet=null;this.at=0;this.done=false;this.restart(0);
     }
-    resetPipe(){
-        this.ring=Array.from({length:this.m.depth},()=>new Uint8Array(this.m.lanes*this.width));
-        this.word=null;
+    // Blocks are numbered from the symbol index, so a late receiver knows their edges.
+    restart(t){
+        this.from=t;this.blocks=new Map();this.last=-1;this.exhausted=false;
+        this.made=Math.floor(t*this.band.nData*this.m.lanes/this.m.bits);
     }
     fill(dest){
         let n=0;
@@ -1315,36 +1187,39 @@ class FountainTx {
         }
         return n;
     }
+    block(c){
+        while(this.made<=c){
+            if(!this.exhausted){
+                const payload=new Uint8Array(this.m.bytes);
+                if(this.fill(payload)){this.blocks.set(this.made,encodeBlock(payload,this.m));this.last=this.made}
+                else this.exhausted=true;
+            }
+            this.made++;
+        }
+        return this.blocks.get(c);
+    }
     next(){
         if(this.done)return null;
         if(this.index<0){this.index=0;return {audio:this.tx.nextChunk(-1),index:-1,points:[],m:this.m,seq:0}}
+        const t=this.index;
         if(this.pending.tag!==this.m.tag){
-            this.m=this.pending;this.tx.mod=this.m.mod;this.resetPipe();
-            // Reannounce metadata immediately after switching MCS.
+            this.m=this.pending;this.tx.mod=this.m.mod;this.restart(t);
+            // Reannounce the file details immediately after switching mode.
             this.packet=null;this.ps.sinceInfo=this.ps.infoEvery;
         }
-        const m=this.m,t=this.index++,slot=this.ring[t%m.depth],width=this.width;
-        slot.fill(0);let active=false;
-        // Serialize codewords across narrow symbols. The absolute column
-        // permits late joins and wraps exactly with the 16-bit symbol counter.
-        for(let j=0;j<width;j++){
-            const col=(t*width+j)%128;
-            if(!col){
-                const payload=new Uint8Array(m.bytes*m.lanes);
-                if(!this.fill(payload)){this.word=null;break}
-                this.word=Array.from({length:m.lanes},(_,l)=>encodeWord(payload.subarray(l*m.bytes,(l+1)*m.bytes),m));
-            }
-            if(!this.word)continue;
-            active=true;
-            for(let l=0;l<m.lanes;l++)slot[j*m.lanes+l]=this.word[l][col];
+        this.index++;
+        const m=this.m,S=this.band.nData*m.lanes,bits=new Uint8Array(S);
+        for(let o=0;o<S;o++){
+            const source=t-o%m.depth;
+            if(source<this.from)continue;
+            const position=source*S+o,c=Math.floor(position/m.bits),block=this.block(c);
+            if(block)bits[o]=block[position-c*m.bits];
         }
-        if(!active&&++this.tail>=m.depth&&t>=7){this.done=true;return {audio:this.tx.flushTail(),index:t,points:[],m,seq:this.ps.seq}}
-        const bytes=new Uint8Array(width*m.lanes);
-        for(let j=0;j<width;j++){
-            const row=this.ring[(t+m.depth-j%m.depth)%m.depth];
-            for(let l=0;l<m.lanes;l++)bytes[j*m.lanes+l]=row[j*m.lanes+l];
+        for(const c of this.blocks.keys())if((c+1)*m.bits<=(t-m.depth)*S)this.blocks.delete(c);
+        if(this.exhausted&&t>=7&&(t-m.depth+1)*S>=(this.last+1)*m.bits){
+            this.done=true;return {audio:this.tx.flushTail(),index:t,points:[],m,seq:this.ps.seq};
         }
-        const audio=this.tx.nextChunk(t&indexMask,bytes,m),points=[];
+        const audio=this.tx.nextChunk(t&indexMask,bits,m),points=[];
         for(const k of this.band.dataPh[t%this.band.PH])points.push([this.tx.Xr[k],this.tx.Xi[k]]);
         return {audio,index:t,points,m,seq:this.ps.seq,preview:this.preview};
     }
@@ -1352,44 +1227,42 @@ class FountainTx {
 class MainServiceChannel {
     constructor(onPacket){
         this.packets=new FountainDeframer(p=>{if(p.size>0&&p.size<=67108864&&p.L>=64)onPacket(p)});
-        this.stats={ok:0,bad:0,corrected:0,gaps:0,bytes:0};this.reset();
+        this.stats={ok:0,bad:0,bytes:0};this.reset();
     }
-    reset(){this.softRows=[];this.rows=[];this.last=null;this.partial=null;this.packets.reset();this.packets.lockedL=0}
-    push(m,row,soft){
-        if(this.last){
-            const gap=(m.index-this.last.index)&indexMask;
-            if(!gap)return;
-            if(m.tag!==this.last.tag||gap>m.depth){this.reset()}
-            else for(let i=1;i<gap;i++){this.stats.gaps++;this.insert(m,null)}
+    reset(){this.blocks=new Map();this.last=null;this.packets.reset();this.packets.lockedL=0}
+    // soft: one value per coded bit of the symbol. Missing symbols stay zero (erased).
+    push(m,soft){
+        const i=m.index,S=soft.length,last=this.last;
+        if(last){
+            if(i===last.index)return;
+            if(m.tag!==last.m.tag||S!==last.S||i<last.index||i-last.index>48){this.flush();this.reset()}
         }
-        if(!this.last)this.cursor=m.index;
-        this.last=m;this.insert(m,row,soft);
+        if(!this.last)this.next=Math.floor(Math.max(0,i-m.depth+1)*S/m.bits);
+        this.last={index:i,m,S};
+        for(let o=0;o<S;o++){
+            const source=i-o%m.depth;
+            if(source<0)continue;
+            const position=source*S+o,c=Math.floor(position/m.bits);
+            if(c<this.next)continue;
+            let block=this.blocks.get(c);
+            if(!block)this.blocks.set(c,block={soft:new Float32Array(m.bits),count:0});
+            block.soft[position-c*m.bits]=soft[o];block.count++;
+        }
+        while(Math.floor(((this.next+1)*m.bits-1)/S)+m.depth-1<=i)this.decode(m);
     }
-    insert(m,row,soft){
-        this.softRows.push(soft);this.rows.push(row);if(this.rows.length<m.depth)return;
-        const width=m.width;
-        for(let j=0;j<width;j++){
-            const col=(this.cursor*width+j)%128,r=this.rows[j%m.depth];
-            if(!col){this.partial=Array.from({length:m.lanes},()=>new Uint8Array(128));this.lost=new Uint8Array(128);this.soft=Array.from({length:m.lanes},()=>new Float32Array(1024))}
-            if(!this.partial)continue;
-            if(!r)this.lost[col]=1;
-            else for(let l=0;l<m.lanes;l++){
-                this.partial[l][col]=r[j*m.lanes+l];
-                const q=this.softRows[j%m.depth];
-                if(q)this.soft[l].set(q.subarray((j*m.lanes+l)*8,(j*m.lanes+l+1)*8),col*8);
-            }
-            if(col!==127)continue;
-            for(const [l,word] of this.partial.entries()){
-                const result=m.fec>=5?decodeSoft(this.soft[l],m,this.lost):decodeWord(word,m,this.lost);
-                this.stats.bytes+=m.bytes;
-                if(!result.ok){this.stats.bad++;this.packets.reset();continue}
-                this.stats.ok++;this.stats.corrected+=result.errors;
-                for(const bit of ftnBytesToBits(result.data))this.packets.feed(bit);
-            }
-            this.partial=null;
-        }
-        this.cursor++;
-        this.rows.shift();this.softRows.shift();
+    decode(m){
+        const block=this.blocks.get(this.next);this.blocks.delete(this.next);this.next++;
+        // Too little arrived to carry the data, as when joining part-way.
+        if(!block||block.count<(m.bytes+2)*8){this.packets.reset();return}
+        const result=decodeBlock(block.soft,m);
+        if(!result.ok){this.stats.bad++;this.packets.reset();return}
+        this.stats.ok++;this.stats.bytes+=result.data.length;
+        for(const bit of ftnBytesToBits(result.data))this.packets.feed(bit);
+    }
+    flush(){
+        if(!this.last)return;
+        const end=Math.max(-1,...this.blocks.keys());
+        while(this.next<=end)this.decode(this.last.m);
     }
 }
 
@@ -1459,9 +1332,9 @@ class RelayReceiver {
         }
     }
 
-    tune(fc,bw){
-        if(this.grids&&this.cfg.fc===fc&&this.cfg.bw===bw)return;
-        const cfg=this.cfg=ofdmConfig(OFDM_FS,fc,bw);
+    tune(fc,bw,short=!!this.cfg.short){
+        if(this.grids&&this.cfg.fc===fc&&this.cfg.bw===bw&&!!this.cfg.short===short)return;
+        const cfg=this.cfg=ofdmConfig(OFDM_FS,fc,bw,false,short);
         this.known=ofdmKnown(cfg);
         const table=ks=>ofdmWienerTables(cfg.nCar,ks,cfg.df,.028,.008,12);
         // [bulk offset s, delay width s]: compact room, later echoes, long reverberation
@@ -1469,7 +1342,7 @@ class RelayReceiver {
         const grid=refs=>{refs.sort((a,b)=>a-b);return {refs,tables:windows.map(([at,T])=>({at,...ofdmWienerTables(cfg.nCar,refs,cfg.df,T,.008,12)}))}};
         const dense=grid([...cfg.pilotPh.flat(),...cfg.sync,...cfg.metaIdx]);
         this.grids=cfg.pilotPh.map(pil=>({pil,first:table(pil),dense,
-            original:grid([...pil,...cfg.metaIdx]),single:grid([...pil,...cfg.sync,...cfg.metaIdx])}));
+            single:grid([...pil,...cfg.sync,...cfg.metaIdx])}));
     }
     // Robust 50 Hz slices cover the half-step edges of a 900 Hz signal.
     scan(ar,ai,L){
@@ -1513,7 +1386,9 @@ class RelayReceiver {
         // Cyclic-prefix correlation on the analytic signal, folded over the symbol period.
     // → symbol timing (mod symLen) and a first sampling-clock estimate from the phase of the correlation.
     _cpSearch() {
-        const cfg = this.cfg, N = cfg.N, L = this.ACQ_L, symLen = cfg.symLen, cp = cfg.cp, W = cfg.W;
+        const cfg = this.cfg, N = cfg.N, L = this.ACQ_L;
+        // Both guard intervals are tried: long (N/4) and short (N/16).
+        const guards = [false, true].map(short => { const g = ofdmConfig(OFDM_FS, cfg.fc, cfg.bw, false, short); return { short, symLen: g.symLen, W: g.W, cpEff: g.cp - 4 * g.W }; });
         if (!this.fftA) {
             this.fftA = new OfdmFFT(L);
             this.ar = new Float64Array(L); this.ai = new Float64Array(L);
@@ -1531,8 +1406,7 @@ class RelayReceiver {
         const best=this.scan(ar,ai,L);
         if(!(best.score>0))return false;
         const M = L - N, pcR = this.pcR, pcI = this.pcI, pcE = this.pcE;
-        const cpEff = cp - 4 * W;           // correlation window: stays inside the ISI-free part of the CP
-        const rho = new Float64Array(symLen);
+        const rho = new Float64Array(guards[0].symLen);
         // Cyclic-prefix correlation within one candidate band.
         const correlate = band => {
             const lo=Math.floor((band.f-band.b/2-100)*L/OFDM_FS),hi=Math.ceil((band.f+band.b/2+100)*L/OFDM_FS);
@@ -1541,6 +1415,9 @@ class RelayReceiver {
                 if (k < lo || k > hi) { ar[k] = 0; ai[k] = 0; } else { ar[k] = 2 * re[k]; ai[k] = 2 * im[k]; }
             }
             this.fftA.transform(ar, ai, true);
+            return guards.map(g => fold(band, g)).sort((a, b) => b.ok - a.ok || b.rmax - a.rmax)[0];
+        };
+        const fold = (band, { short, symLen, W, cpEff }) => {
             let sR = 0, sI = 0, sE = 0;
             for (let n = 0; n < M; n++) {
                 sR += ar[n + N] * ar[n] + ai[n + N] * ai[n];
@@ -1566,7 +1443,7 @@ class RelayReceiver {
                 if (dd > symLen / 8) { mean += rho[d]; cnt++; }
             }
             mean /= Math.max(1, cnt);
-            return { band, rmax, dm, mean, rho: rho.slice(), pcR: pcR.slice(), pcI: pcI.slice(), ok: rmax >= 0.12 && rmax >= 3 * mean };
+            return { band: { f: band.f, b: band.b, short }, symLen, W, cpEff, rmax, dm, mean, rho: rho.slice(), pcR: pcR.slice(), pcI: pcI.slice(), ok: rmax >= 0.12 && rmax >= 3 * mean };
         };
         // A clear match on the loudest band needs no further search.
         const loudest = correlate(this.candidates[0]);
@@ -1582,7 +1459,7 @@ class RelayReceiver {
         const top = Math.max(...passed.map(t => t.rmax));
         const chosen = loudest.ok && loudest.rmax >= .85 * top ? loudest
             : passed.filter(t => t.rmax >= .85 * top).sort((a, b) => b.band.b - a.band.b || b.rmax - a.rmax)[0];
-        const { band, rmax, dm, mean } = chosen;
+        const { band, rmax, dm, mean, symLen, W, cpEff } = chosen;
         rho.set(chosen.rho); pcR.set(chosen.pcR); pcI.set(chosen.pcI);
         // Bands still to be offered to the header check, each listed once.
         const rest = [...passed.sort((a, b) => b.rmax - a.rmax), ...tried].map(t => t.band);
@@ -1598,7 +1475,7 @@ class RelayReceiver {
         let gr = 0, gi = 0;
         for (let idx = dc; idx + cpEff <= M; idx += symLen) { gr += pcR[idx + cpEff] - pcR[idx]; gi += pcI[idx + cpEff] - pcI[idx]; }
         const theta = Math.atan2(gi, gr);
-        this.tune(band.f,band.b);
+        this.tune(band.f,band.b,band.short);
         const fcen=band.f;
         const delta = Math.max(-5e-4, Math.min(5e-4, -theta * cfg.fs / (2 * Math.PI * fcen * N)));
         let tauA = p0 + center - 2 * W;
@@ -1745,33 +1622,44 @@ class RelayReceiver {
         }
         const y=this._window(this._winStart(f.tau,f.delta),1+f.delta);
         let obs=null;
-        const probe=bins=>{
+        // The header spans an even/odd pair, so look at the previous symbol too.
+        const spectrum={re:this.re.slice(),im:this.im.slice()},before=f.spectrum;f.spectrum=spectrum;
+        const slice=s=>{const {kLo,kHi}=this.cfg;return {Yr:s.re.slice(kLo,kHi+1),Yi:s.im.slice(kLo,kHi+1)}};
+        const probe=()=>{
             let best=null;
             for(const ph of (f.index===null?[0,1]:[f.index&1,1-(f.index&1)])){
-                const o=this.measure(bins,ph,cp);if(!o)continue;
+                const o=this.measure(slice(spectrum),ph,cp);if(!o)continue;
                 this.header(o);
-                if(o.m)return o;
-                // Older senders have payload on the new fixed references.
-                // For those, use the predicted pilot phase and CP as evidence.
-                const legacyPilot=f.legacy&&ph===(f.index&1)&&o.coherence>.7&&cp.score>.45;
-                if(legacyPilot){o.legacy=true;best=o}
-                else if(!f.legacy&&o.confidence>.52&&o.coherence>.35&&(!best||o.confidence>best.confidence))best=o;
+                if(ph===1&&before){
+                    const half=this.measure(slice(before),0,cp);
+                    if(half){
+                        this.header(half);
+                        const found=readHeader([...half.meta.soft,...o.meta.soft]);
+                        if(found){
+                            const index=found.pair*2+1;
+                            this.accept(o,{...found.m,index});
+                            const p=f.prev;
+                            if(p&&p.ph===0&&p.c===o.c)this.accept(p,{...found.m,index:index-1});
+                            o.decoded=true;return o;
+                        }
+                    }
+                }
+                if(o.confidence>.52&&o.coherence>.35&&(!best||o.confidence>best.confidence))best=o;
             }
             return best;
         };
-        obs=probe(y);
-        if(!obs?.m&&!this.locked&&f.bad===1){
+        obs=probe();
+        if(!obs?.decoded&&!this.locked&&f.bad>=1&&before){
             const first=this.cfg;
             for(const alt of this.candidates.slice(1)){
-                this.tune(alt.f,alt.b);
-                const {kLo,kHi}=this.cfg;
-                const candidate=probe({Yr:this.re.slice(kLo,kHi+1),Yi:this.im.slice(kLo,kHi+1)});
-                if(candidate?.m){obs=candidate;break}
+                this.tune(alt.f,alt.b,!!alt.short);
+                const candidate=probe();
+                if(candidate?.decoded){obs=candidate;break}
             }
-            if(!obs?.m)this.tune(first.fc,first.bw);
+            if(!obs?.decoded)this.tune(first.fc,first.bw,!!first.short);
         }
         // A decoded header refreshes the prediction; a run of predictions is capped.
-        if(obs?.m){f.meta=obs.legacy?null:obs.m;f.inferred=0}
+        if(obs?.m){f.meta=obs.m;f.inferred=0}
         else if(obs&&this.infer(obs)){f.inferred++;this.stats.inferred=(this.stats.inferred||0)+1}
         // One-symbol lookahead for data only. Clock loops remain causal.
         const prev=f.prev;
@@ -1795,15 +1683,15 @@ class RelayReceiver {
                 if(cp.score>.45)shift=Math.max(-64,Math.min(64,cp.error*.15));
             }
         }
-        if(obs?.m){f.legacy=obs.legacy;f.index=(obs.m.index+1)&indexMask;this.stats.good++}
+        if(obs?.m){f.index=(obs.m.index+1)&indexMask;this.stats.good++}
         else{
             if(f.index!==null)f.index=(f.index+1)&indexMask;
             this.stats.missing++;
         }
-        if(f.bad>=(this.locked?this.lossLimit:5)){
+        if(f.bad>=(this.locked?this.lossLimit:8)){
             if(this.locked)this.stats.losses++;
             this.state='acquire';this.searchPos=Math.max(this.start,Math.floor(f.tau-2*c.symLen));
-            this.msc.reset();return true;
+            this.msc.flush();this.msc.reset();return true;
         }
         f.applied=shift+(f.delta-oldDelta)*(c.symLen+c.cp-c.margin+c.N/2);
         f.tau+=c.symLen*(1+f.delta)+shift;return true;
@@ -1812,66 +1700,38 @@ class RelayReceiver {
         const f=this.fr;
         if(f?.prev?.m)this.deliver(f.prev,f.older,null);
         if(f)f.prev=f.older=null;
+        this.msc.flush();
     }
+    // Channel at the header carriers, and what they say about each header bit.
     header(o){
-        const {c,g,known,ph,re,im,sign}=o;
-        const votes=new Float64Array(32);let energy=0,err=0;
-        const channel=[];
+        const {c,g,known,re,im,sign}=o;
+        const channel=[],soft=new Float64Array(64);
         for(let j=0;j<64;j++){
             const k=c.metaIdx[j];let hr=0,hi=0;
             for(let i=k*g.first.M;i<(k+1)*g.first.M;i++){
                 const a=g.pil[g.first.idx[i]],w=sign[a]*g.first.w[i];hr+=w*re[a];hi+=w*im[a];
             }
-            channel.push([hr,hi]);votes[j%32]+=(re[k]*hr+im[k]*hi)*(1-2*known.ms[j]);
+            channel.push([hr,hi]);soft[j]=(re[k]*hr+im[k]*hi)*(1-2*known.ms[j]);
         }
-        const bits=Uint8Array.from(votes,v=>v<0?1:0);
-        // Complement all copies in the new layout; legacy packets retain the
-        // original payload map. CRC distinguishes the two formats.
-        let m=readHeader(bits);o.legacy=!!m;
-        if(!m){for(let i=0;i<32;i++)bits[i]^=1;m=readHeader(bits)}
-        // Both copies can fade on one bit. Only retry the weakest decision
-        // while tracking, and require the entire predicted word (including
-        // CRC, profile and sequence) to agree. Never invent an erased header.
-        const prev=this.fr.prev;
-        if(!m&&prev?.m&&this.locked&&ph===(this.fr.index&1)&&o.coherence>.65){
-            const levels=Array.from(votes,Math.abs).sort((a,b)=>a-b);
-            if(levels[0]<.12*levels[16]){
-                const weak=votes.findIndex(v=>Math.abs(v)===levels[0]);
-                if(prev.legacy)for(let i=0;i<32;i++)bits[i]^=1;
-                bits[weak]^=1;
-                const candidate=readHeader(bits);
-                if(candidate&&candidate.index===this.fr.index&&candidate.tag===prev.m.tag){
-                    m=candidate;o.legacy=prev.legacy;this.stats.repaired++;
-                }
-            }
-        }
-        if(!m||m.index%2!==ph)return;
-        this.accept(o,m,bits,channel,energy,err);
+        o.meta={channel,soft};
     }
-    // Weak signal: timing outlasts the header. While locked, predict a failed
-    // header from the last good one; FEC and packet CRC still judge the data.
+    // Weak signal: timing outlasts the header. While locked, predict the format
+    // from the last good header; the block checks still judge the data.
     infer(o){
         const f=this.fr,last=f.meta;
         if(!last||!this.locked||f.index===null||o.ph!==(f.index&1)||o.confidence<.52||f.inferred>=48)return false;
-        const m={...last,index:f.index},bits=ofdmMetaWord(m,m.index);
-        const channel=o.c.metaIdx.slice(0,64).map(k=>{
-            let hr=0,hi=0;
-            for(let i=k*o.g.first.M;i<(k+1)*o.g.first.M;i++){
-                const a=o.g.pil[o.g.first.idx[i]],w=o.sign[a]*o.g.first.w[i];hr+=w*o.re[a];hi+=w*o.im[a];
-            }
-            return [hr,hi];
-        });
-        o.legacy=false;this.accept(o,m,bits,channel,0,0);
+        this.accept(o,{...last,index:f.index});
         return true;
     }
-    accept(o,m,bits,channel,energy,err){
-        const {c,known,ph,re,im,sign}=o;
+    accept(o,m){
+        const {c,known,ph,re,im,sign}=o,bits=headerBits(m,m.index),{channel}=o.meta;
+        let energy=0,err=0;
         for(let j=0;j<64;j++){
             const k=c.metaIdx[j],[hr,hi]=channel[j];
-            const s=sign[k]=(o.legacy?1:-1)*(1-2*known.ms[j])*(1-2*bits[j%32]);
+            const s=sign[k]=-(1-2*known.ms[j])*(1-2*bits[ph*64+j]);
             energy+=hr*hr+hi*hi;err+=(re[k]-hr*s)**2+(im[k]-hi*s)**2;
         }
-        if(!o.legacy)c.sync.forEach((k,i)=>sign[k]=known.sync[ph][i]);
+        c.sync.forEach((k,i)=>sign[k]=known.sync[ph][i]);
         o.m=m;o.energy=energy;o.snr=10*Math.log10((energy+1e-24)/(err+1e-24));
     }
     // Align both neighbouring symbols in the current symbol's delay/phase
@@ -1917,14 +1777,12 @@ class RelayReceiver {
     }
     deliver(o,prev,next){
         const {m,c,g,ph,re,im,sign,energy,snr,delay}=o;
-        const map=o.legacy?c.original:c;
-        const mask=ofdmLfsr(0x55AA55+7919*(m.index+1),map.nData*m.lanes);
-        m.width=capacity(map);
-        const row=new Uint8Array(m.width*m.lanes),bb=new Uint8Array(16),dec=[0,0],points=[];
-        const soft=new Float32Array(row.length*8),sv=new Float32Array(16),bpc=OFDM_MODS[m.mod].bpc;
+        const map=c,bpc=OFDM_MODS[m.mod].bpc;
+        const mask=ofdmLfsr(0x55AA55+7919*(m.index+1),map.nData*bpc);
+        const dec=[0,0],points=[],soft=new Float32Array(map.nData*bpc),sv=new Float32Array(16);
         const real=new Float64Array(c.nCar),imag=new Float64Array(c.nCar);
-        const a=o.legacy?null:this.align(o,prev),b=o.legacy?null:this.align(o,next);
-        let grid=o.legacy?g.original:g.single;
+        const a=this.align(o,prev),b=this.align(o,next);
+        let grid=g.single;
         const R=new Float64Array(c.nCar),I=new Float64Array(c.nCar);
         for(const k of grid.refs){R[k]=re[k]*sign[k];I[k]=im[k]*sign[k]}
         if(a&&b){
@@ -1956,31 +1814,26 @@ class RelayReceiver {
             if(first||err<best){best=first?err*0.8:err;first=false;real.set(hr_);imag.set(hi_);}
         }
         this.refine(map,ph,m.mod,re,im,real,imag,energy);
-        for(let u=0;u<m.width*8;u++){
+        for(let u=0;u<map.nData;u++){
             const k=map.dataPh[ph][map.perm[u]],hr=real[k],hi=imag[k];
             const d=hr*hr+hi*hi+1e-24+energy*1e-7;
             const a=(re[k]*hr+im[k]*hi)/d,b=(im[k]*hr-re[k]*hi)/d;
-            ofdmDemapSymbol(m.mod,a,b,bb,0,dec);points.push([a,b]);
-            for(let j=0;j<m.lanes;j++){
-                const i=u*m.lanes+j;row[i>>3]|=(bb[j]^mask[i])<<(7-i%8);
-            }
-            if(m.fec>=5){
-                // Running noise estimate per carrier, from the distance to the decision.
-                if(!this.noise||this.noise.length!==c.nCar)this.noise=new Float64Array(c.nCar).fill(-1);
-                const e=d*((a-dec[0])**2+(b-dec[1])**2);
-                this.noise[k]=this.noise[k]<0?e:.9*this.noise[k]+.1*e;
-                let sum=0,count=0;for(let q=Math.max(0,k-3);q<=Math.min(c.nCar-1,k+3);q++)if(this.noise[q]>=0){sum+=this.noise[q];count++}
-                softBits(m.mod,a,b,d/(sum/count+1e-12),sv,0);
-                for(let j=0;j<bpc;j++){const i=u*m.lanes+j;if(j<m.lanes)soft[i]=mask[i]?-sv[j]:sv[j];}
-            }
+            ofdmDemapSymbol(m.mod,a,b,bits,0,dec);points.push([a,b]);
+            // Running noise estimate per carrier, from the distance to the decision.
+            if(!this.noise||this.noise.length!==c.nCar)this.noise=new Float64Array(c.nCar).fill(-1);
+            const e=d*((a-dec[0])**2+(b-dec[1])**2);
+            this.noise[k]=this.noise[k]<0?e:.9*this.noise[k]+.1*e;
+            let sum=0,count=0;for(let q=Math.max(0,k-3);q<=Math.min(c.nCar-1,k+3);q++)if(this.noise[q]>=0){sum+=this.noise[q];count++}
+            softBits(m.mod,a,b,d/(sum/count+1e-12),sv,0);
+            for(let j=0;j<bpc;j++){const i=u*bpc+j;soft[i]=mask[i]?-sv[j]:sv[j]}
         }
-        this.msc.push(m,row,soft);this.onSymbol({m,row,points,snr,delay,band:map,response:{real,imag,ph,band:c}});
+        this.msc.push(m,soft);this.onSymbol({m,points,snr,delay,band:map,response:{real,imag,ph,band:c}});
     }
 }
 
 const $=id=>document.getElementById(id),canvas=$('scope'),pen=canvas.getContext('2d');
 let file=null,receiving=false,run=null,view=0,ticket=0;
-const setting=()=>format($('profile').selectedIndex,$('fec').selectedIndex,$('depth').selectedIndex);
+const setting=()=>format($('profile').selectedIndex,$('depth').selectedIndex);
 const duration=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
 const size=n=>n<1024?Math.round(n)+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
 const blockLength=()=>+$('length').value||autoLength(file?.bytes.length||0);
@@ -1996,17 +1849,17 @@ function tuneInput(clamp=false){
     el.min=Math.ceil((200+bw/2)/100)*100;el.max=Math.floor((topHz-bw/2)/100)*100;
     if(clamp)el.value=Math.max(+el.min,Math.min(+el.max,Math.round(+el.value/100)*100));
     if(!el.validity.valid){controls();status('Enter '+el.min+' to '+el.max+' Hz in steps of 100 Hz.',true);return}
-    tuned=ofdmConfig(48000,+el.value,bw);update();
+    tuned=ofdmConfig(48000,+el.value,bw,false,!!$('gi').value);update();
 }
-$('frequency').oninput=()=>tuneInput();$('bandwidth').onchange=()=>tuneInput(true);
+$('frequency').oninput=()=>tuneInput();$('bandwidth').onchange=()=>tuneInput(true);$('gi').onchange=()=>tuneInput();
 function setMcs(m,band=tuned){
     showBand(m?band:null);
-    $('mod').textContent=m?OFDM_MODS[m.mod].name:'Auto';$('coding').textContent=m?coding[m.fec]:'Auto';
+    $('mod').textContent=m?OFDM_MODS[m.mod].name:'Auto';$('coding').textContent=m?'LDPC '+m.rate:'Auto';
     $('delay').textContent=m?(m.depth===1?'Off':m.depth+' sym'):'Auto';if(!receiving)$('rate').textContent=m?netRate(m,band)+' bps':'—';
 }
 function controls(){
-    for(const id of ['send','receive','drop','red','length','mic','refresh','frequency','bandwidth'])$(id).disabled=!!run;
-    for(const id of ['profile','depth','fec'])$(id).disabled=!!run&&(run.kind!=='tx'||run.finite);
+    for(const id of ['send','receive','drop','red','length','mic','refresh','frequency','bandwidth','gi'])$(id).disabled=!!run;
+    for(const id of ['profile','depth'])$(id).disabled=!!run&&(run.kind!=='tx'||run.finite);
     $('go').disabled=$('wav').disabled=!receiving&&(!file||!$('frequency').validity.valid);
     $('stop').hidden=!run;$('go').hidden=$('wav').hidden=!!run;
     $('live').classList.toggle('on',!!run);
@@ -2042,7 +1895,7 @@ async function choose(f){
 $('send').onclick=()=>mode(false);$('receive').onclick=()=>mode(true);
 $('drop').onclick=()=>$('pick').click();$('pick').onchange=e=>{choose(e.target.files[0]);e.target.value=''};
 for(const type of ['dragover','dragleave','drop'])$('drop').addEventListener(type,e=>{e.preventDefault();$('drop').classList.toggle('drag',type==='dragover'&&!run);if(type==='drop')choose(e.dataTransfer.files[0])});
-for(const id of ['length','red','profile','fec','depth'])$(id).onchange=update;
+for(const id of ['length','red','profile','depth'])$(id).onchange=update;
 $('volume').oninput=()=>{
     $('level').textContent=$('volume').value+'%';if(run?.gain)run.gain.gain.setTargetAtTime(+$('volume').value/100,run.ctx.currentTime,.025);
 };
@@ -2118,14 +1971,55 @@ function acceptPacket(job,p){
         f.meter.add(t,p.payload.length);renderFile(f);
     }
 }
+// The signal search and decoding run in a worker so the page stays responsive.
+// ReceiverHost looks like RelayReceiver to the rest of the page.
+function receiverWorker(){
+    const script=[...document.scripts].map(x=>x.textContent).find(t=>t.includes('class RelayReceiver'));
+    const code=script.slice(0,script.indexOf('const $=id'))+`
+let rx;
+onmessage=({data:d})=>{
+    if(d.cfg){rx=new RelayReceiver(d.cfg,p=>postMessage({packet:p}),y=>postMessage({symbol:{m:y.m,points:y.points,snr:y.snr,delay:y.delay,band:y.band,response:y.response}}));return}
+    if(d.x)rx.push(d.x);else rx.flush();
+    const f=rx.fr;
+    postMessage({done:d.id,state:{state:rx.state,locked:rx.locked,stats:rx.stats,msc:{stats:rx.msc.stats,packets:{stats:rx.msc.packets.stats}},
+        cfg:{fc:rx.cfg.fc,bw:rx.cfg.bw,short:rx.cfg.short,fs:rx.cfg.fs,symLen:rx.cfg.symLen,cp:rx.cfg.cp},fr:f?{tau:f.tau,prev:{m:f.prev?.m}}:null}});
+};`;
+    const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+    try{return new Worker(url)}finally{setTimeout(()=>URL.revokeObjectURL(url),10000)}
+}
+class ReceiverHost{
+    constructor(cfg,onPacket,onSymbol,onError){
+        try{this.worker=receiverWorker()}
+        catch{return new RelayReceiver(cfg,onPacket,onSymbol)} // no workers here: run in the page
+        Object.assign(this,{state:'acquire',locked:false,stats:{good:0,missing:0},cfg,fr:null,waiting:new Map(),next:0,
+            msc:{stats:{ok:0,bad:0},packets:{stats:{crcFail:0}}}});
+        const bands=new Map();
+        // Reuse one object per band, so the monitor can tell when it changes.
+        const same=b=>{const key=[b.fc,b.bw,b.short,b.nCar].join();if(!bands.has(key))bands.set(key,b);return bands.get(key)};
+        this.worker.onmessage=({data:d})=>{
+            if(d.packet)onPacket(d.packet);
+            else if(d.symbol){const y=d.symbol;y.band=same(y.band);y.response.band=same(y.response.band);onSymbol(y)}
+            else{Object.assign(this,d.state);this.waiting.get(d.done)?.();this.waiting.delete(d.done)}
+        };
+        this.worker.onerror=e=>{onError(e.message||'The receiver stopped unexpectedly.')};
+        this.worker.postMessage({cfg});
+    }
+    send(message,transfer=[]){
+        const id=++this.next,done=new Promise(resolve=>this.waiting.set(id,resolve));
+        this.worker.postMessage({...message,id},transfer);return done;
+    }
+    push(x){const copy=x.slice();return this.send({x:copy},[copy.buffer])}
+    flush(){return this.send({})}
+    close(){this.worker.terminate()}
+}
 function attachReceiver(job){
     job.meterStart=performance.now();
     job.meter=new ValidRate(10);
     $('rateLabel').textContent='Speed';$('rate').textContent='0 B/s';
-    job.rx=new RelayReceiver({...cfg,devFs:job.ctx.sampleRate},p=>acceptPacket(job,p),symbol=>{
+    job.rx=new ReceiverHost({...cfg,devFs:job.ctx.sampleRate},p=>acceptPacket(job,p),symbol=>{
         job.current=symbol;observe(symbol.response);setMcs(symbol.m,symbol.band);$('quality').textContent=symbol.snr.toFixed(1)+' dB';
         $('live').textContent='LOCKED';status('Receiving file');
-    });
+    },message=>finish(job,message,true));
 }
 function telemetry(job){
     if(job!==run)return;
@@ -2136,7 +2030,7 @@ function telemetry(job){
         const bytesPerSecond=locked?job.meter.bps(audioTime)/8:0;
         $('rate').textContent=size(bytesPerSecond)+'/s';
         for(const f of cards.keys())renderFile(f);
-        $('log').textContent=`${stats.good} symbols, ${stats.missing} missed, ${s.corrected} RS bytes corrected, ${s.bad} bad words, ${p.crcFail} CRC failures`;
+        $('log').textContent=`${stats.good} symbols, ${stats.missing} missed, ${s.ok} blocks decoded, ${s.bad} failed, ${p.crcFail} CRC failures`;
         if(!locked){setMcs(null);$('live').textContent='SEARCH';status('Searching for OFDM pilots…')}
         else if(job.rx.state!=='track'){
             $('live').textContent=job.rx.state==='hold'?'HOLD':'RELOCK';
@@ -2151,7 +2045,7 @@ function begin(kind){
     const job=run={kind,start:0,ctx:null,frames:[]};controls();$('packets').textContent='0';$('seconds').textContent='0:00';$('count').textContent='';status('Preparing audio…');return job;
 }
 function finish(job,text,error=false){
-    if(job!==run)return;run=null;clearInterval(job.timer);for(const f of cards.keys())renderFile(f);job.stream?.getTracks().forEach(t=>t.stop());
+    if(job!==run)return;run=null;clearInterval(job.timer);job.wake?.release().catch(()=>{});job.rx?.close?.();for(const f of cards.keys())renderFile(f);job.stream?.getTracks().forEach(t=>t.stop());
     if(job.node?.port)job.node.port.onmessage=null;
     for(const node of [job.node,job.input,job.analyser,job.gain])node?.disconnect();
     job.ctx?.close().catch(()=>{});
@@ -2170,8 +2064,12 @@ function pump(job){
     if(job!==run)return;
     try{
         const {ctx}=job,now=ctx.currentTime;
-        if(!job.done&&job.next<now)throw Error('Audio interrupted. Keep this tab active and retry.');
-        while(!job.done&&job.next<now+2.5){
+        // A stalled or throttled page leaves a gap. Carry on: the receiver finds
+        // the signal again and the fountain code replaces what was missed.
+        if(!job.done&&job.next<now){job.next=now+.25;job.gaps=(job.gaps||0)+1}
+        // Hidden pages may only run once a minute, so queue further ahead.
+        const ahead=document.hidden?70:2.5;
+        while(!job.done&&job.next<now+ahead){
             const frame=job.tx.next();if(!frame){job.done=true;break}
             const audio=frame.audio,b=ctx.createBuffer(1,audio.length,48000);b.copyToChannel(audio,0);
             const source=ctx.createBufferSource();source.buffer=b;source.connect(job.gain);source.start(job.next);
@@ -2182,7 +2080,7 @@ function pump(job){
         telemetry(job);const f=job.current;if(!f)return;capturePacket(f.preview);setMcs(f.m);
         $('packets').textContent=f.seq.toLocaleString();$('count').textContent=job.finite?'Finite':'Continuous';
         status(f.index<0?'Sending preamble…':'Broadcasting fountain data');
-        $('log').textContent=`${job.tx.ps.k} source blocks, ${job.tx.ps.L} bytes each, ${f.seq} droplets generated, ${job.tx.ps.infoSent} information packets queued`;
+        $('log').textContent=`${job.gaps?job.gaps+' audio gaps, ':''}${job.tx.ps.k} source blocks, ${job.tx.ps.L} bytes each, ${f.seq} droplets generated, ${job.tx.ps.infoSent} information packets queued`;
     }catch(e){finish(job,e.message,true)}
 }
 async function devices(){
@@ -2227,12 +2125,26 @@ $('go').onclick=async()=>{
     if(run||(!receiving&&!file))return;const job=begin(receiving?'rx':'tx');
     try{
         const ctx=job.ctx=new AudioContext({sampleRate:48000});await ctx.resume();if(job!==run)return;
+        stayAwake(job);
         if(receiving){await listen(job);return}
         job.tx=sender(false);job.finite=Number.isFinite(job.tx.ps.maxData);controls();
         job.gain=ctx.createGain();job.gain.gain.value=+$('volume').value/100;job.gain.connect(analyser(job));job.analyser.connect(ctx.destination);
         job.start=job.next=ctx.currentTime+.25;job.timer=setInterval(()=>pump(job),80);pump(job);
     }catch(e){finish(job,e.message,true)}
 };
+// Keep the screen on while sending or listening, and recover after the page
+// was hidden or the system paused the audio.
+async function stayAwake(job){
+    try{
+        const lock=await navigator.wakeLock?.request('screen');
+        if(job!==run)lock?.release();else job.wake=lock;
+    }catch{} // not available or refused, for example on low battery
+}
+document.addEventListener('visibilitychange',()=>{
+    const job=run;if(!job?.ctx)return;
+    if(!document.hidden){job.ctx.resume().catch(()=>{});stayAwake(job)}
+    if(job.tx&&job.next)pump(job);
+});
 $('stop').onclick=()=>{if(run)finish(run,'Stopped')};window.addEventListener('pagehide',()=>$('stop').click());
 function wavHeader(bytes){
     const b=new DataView(new ArrayBuffer(44));
@@ -2244,8 +2156,8 @@ const yieldUi=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function saveWave(){
     const job=begin('write');try{
         const tx=sender(true),parts=[];let length=0;
-        const words=Math.ceil(tx.ps.total*tx.ps.packetBytes/(tx.m.bytes*tx.m.lanes));
-        const estimate=(Math.ceil(words*128/tx.width)+tx.m.depth+1)*cfg.symLen*2;
+        const blocks=Math.ceil(tx.ps.total*tx.ps.packetBytes/tx.m.bytes);
+        const estimate=(Math.ceil(blocks*tx.m.bits/(tx.band.nData*tx.m.lanes))+tx.m.depth+1)*tx.band.symLen*2;
         if(estimate>256*1024*1024)throw Error('WAV exceeds 256 MiB. Use live broadcast, a smaller file or a faster mode.');
         for(let i=0;job===run;i++){
             const f=tx.next();if(!f)break;capturePacket(f.preview);
@@ -2260,8 +2172,8 @@ async function openAudio(f){
         const ctx=job.ctx=new AudioContext({sampleRate:48000});attachReceiver(job);status('Opening recording…');
         const clip=await ctx.decodeAudioData(await f.arrayBuffer());if(run!==job)return;
         const x=clip.getChannelData(0);const before=job.meter.count;
-        for(let i=0;i<x.length;i+=65536){if(job!==run)return;job.rx.push(x.subarray(i,i+65536));job.elapsed=Math.min(x.length,i+65536)/clip.sampleRate;telemetry(job);await yieldUi()}
-        if(job!==run)return;job.rx.flush();telemetry(job);
+        for(let i=0;i<x.length;i+=65536){if(job!==run)return;await job.rx.push(x.subarray(i,i+65536));if(job!==run)return;job.elapsed=Math.min(x.length,i+65536)/clip.sampleRate;telemetry(job);await yieldUi()}
+        if(job!==run)return;await job.rx.flush();if(job!==run)return;telemetry(job);
         $('rateLabel').textContent='Average speed';
         const average=job.meter.totalBits/8/clip.duration;
         $('rate').textContent=size(average)+'/s';
@@ -2421,8 +2333,8 @@ function draw(time){
         const r=Math.min(w*.38,H*.43);c.translate(w/2,top+H/2);c.strokeStyle='#ac9ef953';c.lineWidth=1;
         for(const f of [.5,1]){c.beginPath();c.arc(0,0,r*f,0,2*Math.PI);c.stroke()}
         c.beginPath();c.moveTo(-r*1.5,0);c.lineTo(r*1.5,0);c.moveTo(0,-r);c.lineTo(0,r);c.stroke();
-        const points=run?.current?.points||(live?[]:null),mod=$('profile').selectedIndex;
-        const mapped=points||Array.from({length:1<<OFDM_MODS[mod].bpc},(_,i)=>{const p=[];ofdmMapSymbol(mod,Array.from({length:8},(_,j)=>(i>>j)&1),0,p);return p});
+        const points=run?.current?.points||(live?[]:null),mod=setting().mod;
+        const mapped=points||Array.from({length:1<<OFDM_MODS[mod].bpc},(_,i)=>{const p=[];ofdmMapSymbol(mod,Array.from({length:10},(_,j)=>(i>>j)&1),0,p);return p});
         c.shadowBlur=points?0:10;c.shadowColor='#5ceadb';c.fillStyle='#70ffe3';for(const [x,y] of mapped){c.beginPath();c.arc(x*r*.85,-y*r*.85,points&&receiving?1.3:3,0,2*Math.PI);c.fill()}
     }
     c.restore();c.fillStyle='#bebadf';c.font='500 12px "Segoe UI",system-ui,sans-serif';c.textAlign='center';if(view!==2){
@@ -2433,7 +2345,7 @@ function draw(time){
     }else c.fillText(receiving?'Received I/Q':'Transmitted I/Q',w/2,bottom+13);
 }
 // Persist only transmitter controls, never the selected file or its contents.
-const txFields=['bandwidth','frequency','profile','fec','depth','length','red','volume'];
+const txFields=['gi','bandwidth','frequency','profile','depth','length','red','volume'];
 const txKey=id=>'relay.tx.'+id;
 function restoreTx(){
     for(const id of txFields){
