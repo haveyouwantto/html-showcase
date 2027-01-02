@@ -71,7 +71,8 @@
 <button title="Constellation" aria-label="Constellation" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20" opacity=".5"/><g fill="currentColor" stroke="none"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></g></svg></button>
 <button title="Channel response" aria-label="Channel response" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M5 10q3-10 6 0t6 0l4-4"/></svg></button>
 <button title="Impulse response" aria-label="Impulse response" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19h20M6 19V4m6 15V9m6 10v-5M4 6l2-2 2 2"/></svg></button>
-<button title="Packet preview" aria-label="Packet preview" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 5v5M8 14h2m4 0h2"/></svg></button></div></div>
+<button title="Packet preview" aria-label="Packet preview" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 5v5M8 14h2m4 0h2"/></svg></button>
+<button title="Block map" aria-label="Block map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button></div></div>
 
 <div class="line tuning"><span id="tuned">1800 Hz</span><span id="spanHz">1800 Hz bandwidth</span></div><div class="stats"><div><small>Modulation</small><strong id="mod">QPSK</strong></div><div><small id="rateLabel">MSC rate</small><strong id="rate">—</strong></div><div><small>Elapsed</small><strong id="seconds">0:00</strong></div><div><small id="packetLabel">Droplets</small><strong id="packets">0</strong></div></div>
 <div class="diagnostics"><div><small>Coding</small><b id="coding">—</b></div><div><small>Interleaver</small><b id="delay">—</b></div><div><small id="qualityLabel">Source blocks</small><b id="quality">—</b></div></div><p class="log" id="log"></p></section></main>
@@ -2253,14 +2254,14 @@ let observation=null,packet=null,shown=null,selectedField='',monitorFFT;
 function monitorState(){
     if(run){
         $('live').textContent=run.rx?.locked?'LOCKED':({rx:'LISTENING',tx:'ON AIR',write:'RENDER',read:'DECODE'})[run.kind];
-    }else $('live').textContent=view===5?(packet?'LAST':'IDLE'):view>=3?(observation?'LAST':'IDLE'):'PREVIEW';
+    }else $('live').textContent=view===6?(files.files.size?'SAVED':'IDLE'):view===5?(packet?'LAST':'IDLE'):view>=3?(observation?'LAST':'IDLE'):'PREVIEW';
 }
 function resetMonitor(){
     observation=packet=shown=null;selectedField='';
     $('packetFields').replaceChildren();$('hexDump').replaceChildren();
 }
 tabs.forEach((button,i)=>button.onclick=()=>{
-    view=i;tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
+    view=i;blockMapKey='';tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
     $('viewName').textContent=button.title;$('scope').parentElement.classList.toggle('packet',i===5);
     $('packetView').hidden=i!==5;monitorState();if(i===5)renderPacket();
 });
@@ -2376,12 +2377,59 @@ function scaleSpectrum(data,first,end){
     fftScale.ready=true;
 }
 const historyRows=[], motion=matchMedia('(prefers-reduced-motion: reduce)');let last=-1000,wasLive=false;
+// Block map of the file now arriving (or the last one). Slate: no piece covers
+// the block yet. Mint: recovered. Lavender: waiting, numbered by how many unknown
+// blocks share its simplest piece (left blank at 2).
+let blockMapKey='',blockMapTime=0;
+function drawBlocks(c,w,h,scale){
+    const all=[...files.files.values()];
+    const f=all.reduce((a,b)=>!a||(b.seen||0)>(a.seen||0)?b:a,null);
+    const d=f?.decoder,key=[w,h,scale,f?.id,d?.received,d?.nKnown,f?.done].join();
+    // Redraw only after a change, at most twice a second.
+    const now=performance.now();
+    if(key===blockMapKey||(blockMapKey.startsWith([w,h,scale,f?.id].join()+',')&&now-blockMapTime<500))return;
+    blockMapKey=key;blockMapTime=now;
+    c.clearRect(0,0,w,h);c.fillStyle='#17172f';c.fillRect(0,0,w,h);
+    c.font='500 12px "Segoe UI",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    const x0=12,y0=56,W=w-24,H=h-82-y0;
+    if(!f){c.fillStyle='#bebadf';c.fillText('Receive a file to see its blocks',w/2,y0+H/2);return}
+    const k=f.k,state=new Uint16Array(k);
+    for(let i=0;i<k;i++)if(f.done||d.known[i])state[i]=1;
+    let recovered=0;for(let i=0;i<k;i++)recovered+=state[i];
+    if(!f.done)for(const eq of d.eqs){
+        if(eq.dead)continue;
+        const degree=Math.max(2,eq.live.length);
+        for(const i of eq.live)if(!d.known[i]&&(!state[i]||degree<state[i]))state[i]=degree;
+    }
+    // Largest square cell, in device pixels, that fits every block.
+    const dw=Math.floor(W*scale),dh=Math.floor(H*scale);
+    let cell=Math.max(1,Math.floor(Math.min(Math.sqrt(dw*dh/k),28*scale)));
+    while(cell>1&&Math.floor(dw/cell)*Math.floor(dh/cell)<k)cell--;
+    const columns=Math.max(Math.floor(dw/cell),1),size_=cell/scale,gap=cell>=5?Math.max(1,Math.round(cell*.14))/scale:0;
+    const left=x0+(W-Math.min(columns,k)*size_)/2;
+    const colour=v=>v===0?'#41415f':v===1?'#72f5db':`rgba(179,154,255,${Math.max(.5,(11-v)/10)})`;
+    const at=i=>[left+(i%columns)*size_,y0+Math.floor(i/columns)*size_];
+    // One pass per colour keeps thousands of cells cheap.
+    const groups=new Map();
+    for(let i=0;i<k;i++){const col=colour(state[i]);if(!groups.has(col))groups.set(col,[]);groups.get(col).push(i)}
+    for(const [col,list] of groups){c.fillStyle=col;for(const i of list){const [x,y]=at(i);c.fillRect(x,y,size_-gap,size_-gap)}}
+    if(size_>=12){
+        c.fillStyle='#f7f5ff';c.font=`600 ${Math.floor(size_*.55)}px "Segoe UI",system-ui,sans-serif`;
+        for(let i=0;i<k;i++)if(state[i]>2){const [x,y]=at(i);c.fillText(state[i],x+(size_-gap)/2,y+(size_-gap)/2,size_-gap)}
+        c.font='500 12px "Segoe UI",system-ui,sans-serif';
+    }
+    c.fillStyle='#bebadf';
+    c.fillText(`${recovered.toLocaleString()} of ${k.toLocaleString()} blocks recovered`,w/2,h-69);
+    c.textBaseline='alphabetic';
+}
 function draw(time){
     requestAnimationFrame(draw);if(time-last<(motion.matches?300:45))return;last=time;
     if(view===5){renderPacket();return}
     const w=canvas.clientWidth,h=canvas.clientHeight,s=Math.min(2,devicePixelRatio||1);if(!w||!h)return;
     if(canvas.width!==Math.round(w*s)||canvas.height!==Math.round(h*s)){canvas.width=Math.round(w*s);canvas.height=Math.round(h*s)}
-    const c=pen;c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,w,h);const t=motion.matches?0:time/1100;
+    const c=pen;c.setTransform(s,0,0,s,0,0);
+    if(view===6){drawBlocks(c,w,h,s);return}
+    c.clearRect(0,0,w,h);const t=motion.matches?0:time/1100;
     const live=!!run?.analyser;if(live!==wasLive){historyRows.length=0;wasLive=live;fftScale.ready=false}
     if(live)run.analyser.getFloatFrequencyData(run.freq);
     const band=receiving?(run?.rx?.locked?run.rx.cfg:null):tuned;
