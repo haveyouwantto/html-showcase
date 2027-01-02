@@ -1797,6 +1797,22 @@ class RelayReceiver {
             real[k]=hR[k]*cr-hI[k]*ci;imag[k]=hR[k]*ci+hI[k]*cr;
         }
     }
+    // Compare sorted-in-frequency references, not the gain of the whole band.
+    suppressSpikes(refs,R,I){
+        const amps=Float64Array.from(refs,k=>Math.hypot(R[k],I[k]));
+        const window=new Float64Array(Math.min(9,refs.length));
+        for(let j=0;j<refs.length;j++){
+            const amp=amps[j],adjacent=Math.max(amps[j-1]??0,amps[j+1]??0);
+            // Preserve peaks supported by either neighbour, including at band edges.
+            if(amp<=2*adjacent)continue;
+            const start=Math.max(0,Math.min(j-4,amps.length-window.length));
+            window.set(amps.subarray(start,start+window.length));window.sort();
+            const median=window[window.length>>1],upper=window[Math.floor(window.length*.75)];
+            if(amp<=Math.max(2.5*median,upper+3*(upper-median)))continue;
+            const k=refs[j],scale=median/amp;
+            R[k]*=scale;I[k]*=scale;
+        }
+    }
     deliver(o,prev,next){
         const {m,c,g,ph,re,im,sign,energy,snr,delay}=o;
         const map=c,bpc=OFDM_MODS[m.mod].bpc;
@@ -1814,9 +1830,7 @@ class RelayReceiver {
             }
             grid=g.dense;this.stats.temporal++;
         }
-        // A tone or click on one reference must not spread to its neighbours.
-        const amps=grid.refs.map(k=>Math.hypot(R[k],I[k])).sort((a,b)=>a-b),cap=2.5*amps[amps.length>>1];
-        for(const k of grid.refs){const a=Math.hypot(R[k],I[k]);if(a>cap){R[k]*=cap/a;I[k]*=cap/a;}}
+        this.suppressSpikes(grid.refs,R,I);
         // Keep the window whose estimate puts the data closest to the constellation.
         let best=Infinity,first=true;const hr_=new Float64Array(c.nCar),hi_=new Float64Array(c.nCar),bits=new Uint8Array(16),near=[0,0];
         for(const {M,idx,w,at} of grid.tables){
@@ -2359,7 +2373,15 @@ function observe({real,imag,ph,band}){
         const win=.5-.5*Math.cos(2*Math.PI*(k+.5)/nCar);r[k]=real[k]*win;i[k]=imag[k]*win;
     }
     mean/=nCar;
-    for(let k=0;k<nCar;k++)db[k]=20*Math.log10(Math.max(1e-6,db[k]/Math.max(mean,1e-20)));
+    if(!mean){o.count=0;return}
+    let minDb=-30,maxDb=10;
+    for(let k=0;k<nCar;k++){
+        db[k]=20*Math.log10(Math.max(1e-6,db[k]/mean));
+        minDb=Math.min(minDb,db[k]);maxDb=Math.max(maxDb,db[k]);
+    }
+    // Follow excursions immediately, then shrink by at most 1 dB per symbol.
+    o.low=Math.min(minDb,(o.low??-30)+1);
+    o.high=Math.max(maxDb,(o.high??10)-1);
     r.fill(0,nCar);i.fill(0,nCar);monitorFFT.transform(r,i,true);
     let peak=0,at=0;
     for(let j=0;j<N;j++){r[j]=r[j]*r[j]+i[j]*i[j];if(r[j]>peak){peak=r[j];at=j}}
@@ -2377,7 +2399,9 @@ function plotResponse(c,w,h,impulse){
     const o=observation;c.save();c.font='500 12px "Segoe UI",system-ui,sans-serif';c.textAlign='center';c.fillStyle='#ddd9fa';
     if(!o?.count){c.fillText(receiving?'Waiting for OFDM lock':'Available in Receive',w/2,h/2);c.restore();return}
     const {band:b,power,db}=o,guard=b.cp*1000/b.fs;
-    const x0=40,x1=w-17,y0=84,y1=h-94,low=impulse?-36:-30,high=impulse?0:10;
+    const x0=40,x1=w-17,y0=84,y1=h-94;
+    const high=impulse?0:10*Math.ceil(o.high/10);
+    const low=impulse?-36:high-4*Math.ceil((high-o.low)/4);
     const x=f=>x0+f*(x1-x0),y=d=>y1-(y1-y0)*Math.min(1,Math.max(0,(d-low)/(high-low)));
     c.textAlign='left';c.fillStyle='#bdb9e3';c.fillText(impulse?'Delay (ms)':'Carrier index',x0,65);
     c.textAlign='right';c.fillStyle='#8af4dd';c.fillText(impulse?'RMS '+o.rms.toFixed(2)+' ms':'Relative gain',x1,65);
