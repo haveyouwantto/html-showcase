@@ -78,7 +78,7 @@
 <button title="Block map" aria-label="Block map" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button></div></div>
 
 <div class="line tuning"><span id="tuned">1800 Hz</span><span id="spanHz">1800 Hz bandwidth</span></div><div class="stats"><div><small>Modulation</small><strong id="mod">QPSK</strong></div><div><small id="rateLabel">MSC rate</small><strong id="rate">—</strong></div><div><small>Elapsed</small><strong id="seconds">0:00</strong></div><div><small id="packetLabel">Droplets</small><strong id="packets">0</strong></div></div>
-<div class="diagnostics"><div><small>Coding</small><b id="coding">—</b></div><div><small>Interleaver</small><b id="delay">—</b></div><div><small id="qualityLabel">Source blocks</small><b id="quality">—</b></div></div><p class="log" id="log"></p></section></main>
+<div class="diagnostics"><div><small>Coding</small><b id="coding">—</b></div><div><small>Interleaver</small><b id="delay">—</b></div><div><small id="qualityLabel">SNR required</small><b id="quality">—</b></div></div><p class="log" id="log"></p></section></main>
 </div>
 <script>
 'use strict';
@@ -1945,6 +1945,41 @@ class RelayReceiver {
     }
 }
 
+// Search for the lowest half-dB data-carrier SNR giving at least 95% block
+// recovery in complex white noise. Reuse the same noise at each search step.
+function* estimateSnr(mcs){
+    const m=format(mcs,0),trials=60,allowed=3,point=[0,0];
+    const soft=new Float32Array(m.bits),blocks=[];
+    let seed=365;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)+.5)/4294967296;
+    let low=-20,high=45;
+    while(high-low>.5){
+        const db=Math.floor(low+high)/2,snr=10**(db/10),sigma=Math.sqrt(.5/snr);
+        let failed=0;
+        for(let i=0;i<trials;i++){
+            if(!blocks[i]){
+                const bits=encodeBlock(Uint8Array.from({length:m.bytes},()=>256*random()),m);
+                const samples=new Float32Array(4*Math.ceil(m.bits/m.lanes));
+                for(let k=0,j=0;k<m.bits;k+=m.lanes,j+=4){
+                    ofdmMapSymbol(m.mod,bits,k,point);
+                    const r=Math.sqrt(-2*Math.log(random())),a=2*Math.PI*random();
+                    samples[j]=point[0];samples[j+1]=point[1];
+                    samples[j+2]=r*Math.cos(a);samples[j+3]=r*Math.sin(a);
+                }
+                blocks.push(samples);
+            }
+            const s=blocks[i];
+            for(let k=0,j=0;k<m.bits;k+=m.lanes,j+=4){
+                softBits(m.mod,s[j]+sigma*s[j+2],s[j+1]+sigma*s[j+3],Math.min(snr,700),soft,k);
+            }
+            if(!decodeBlock(soft,m).ok)failed++;
+            yield;
+            if(failed>allowed)break;
+        }
+        if(failed>allowed)low=db;else high=db;
+    }
+    return high;
+}
 const $=id=>document.getElementById(id),canvas=$('scope'),pen=canvas.getContext('2d');
 let file=null,receiving=false,run=null,view=0,ticket=0;
 const setting=()=>format($('profile').selectedIndex,$('depth').selectedIndex);
@@ -1982,7 +2017,43 @@ $('rxMode').onchange=()=>{
 $('rxFrequency').oninput=()=>tuneInput(false,true);
 $('rxBandwidth').onchange=()=>tuneInput(true,true);
 $('frequency').oninput=()=>tuneInput();$('bandwidth').onchange=()=>tuneInput(true);$('gi').onchange=()=>tuneInput();
+const snrEstimates=new Map();
+let snrJob=null;
+function showRequiredSnr(m){
+    if(snrJob&&snrJob.mcs===m?.mcs)return;
+    snrJob?.worker?.terminate();snrJob=null;
+    const label=$('quality');
+    if(!m){label.textContent='—';return}
+    const {mcs}=m;
+    if(snrEstimates.has(mcs)){label.textContent=snrEstimates.get(mcs);return}
+    label.textContent='Estimating…';
+    const job=snrJob={mcs};
+    function finish(db){
+        if(job!==snrJob)return;
+        job.worker?.terminate();snrJob=null;
+        label.textContent=`≈ ${db} dB`;snrEstimates.set(mcs,label.textContent);
+    }
+    function fallback(){
+        if(job!==snrJob)return;
+        job.worker?.terminate();
+        const steps=estimateSnr(mcs);
+        function tick(){
+            if(job!==snrJob)return;
+            const end=performance.now()+5;
+            do{const result=steps.next();if(result.done){finish(result.value);return}}while(performance.now()<end);
+            setTimeout(tick,0);
+        }
+        setTimeout(tick,0);
+    }
+    try{
+        job.worker=receiverWorker();
+        job.worker.onmessage=e=>finish(e.data);
+        job.worker.onerror=fallback;
+        job.worker.postMessage({estimate:mcs});
+    }catch{fallback()}
+}
 function setMcs(m,band=tuned){
+    if(!receiving)showRequiredSnr(m);
     showBand(m?band:receiving?manualBand():null);
     $('mod').textContent=m?OFDM_MODS[m.mod].name:'Auto';$('coding').textContent=m?'LDPC '+m.rate:'Auto';
     $('delay').textContent=m?(m.depth===1?'Off':m.depth+' sym'):'Auto';if(!receiving)$('rate').textContent=m?netRate(m,band)+' bps':'—';
@@ -1999,7 +2070,7 @@ function update(){
     if(run?.tx){run.tx.pending=setting();requeue(run);return}
     if(run)return;
     setMcs(receiving?null:setting());
-    $('quality').textContent=receiving||!file?'—':Math.ceil(file.bytes.length/blockLength());
+    if(receiving)showRequiredSnr(null);
     $('log').textContent=!receiving&&file?`Fountain block size: ${blockLength()} bytes`:'';
     status(receiving?'Ready to listen':file?'Ready to broadcast':'Choose a file to begin');controls();
 }
@@ -2007,7 +2078,9 @@ function mode(rx){
     if(run)return;receiving=rx;resetMonitor();$('rx').hidden=!rx;$('tx').hidden=rx;
     $('send').setAttribute('aria-pressed',!rx);$('receive').setAttribute('aria-pressed',rx);
     $('goLabel').textContent=rx?'Start listening':'Broadcast';$('wav').textContent=rx?'Open audio':'Save WAV';
-    $('qualityLabel').textContent=rx?'Signal (SNR)':'Source blocks';$('packetLabel').textContent=rx?'Valid pieces':'Droplets';
+    $('qualityLabel').textContent=rx?'Signal (SNR)':'SNR required';
+    $('qualityLabel').parentElement.title=rx?'':'Estimated SNR for 95% block decoding in white noise. Real channels may need more.';
+    $('packetLabel').textContent=rx?'Valid pieces':'Droplets';
     $('rateLabel').textContent=rx?'Speed':'MSC rate';
     if(rx)$('rate').textContent=size(0)+'/s';
     $('seconds').textContent='0:00';$('packets').textContent='0';$('count').textContent='';
@@ -2162,6 +2235,11 @@ function receiverWorker(){
     const code=script.slice(0,script.indexOf('const $=id'))+`
 let rx;
 onmessage=({data:d})=>{
+    if(d.estimate!==undefined){
+        const steps=estimateSnr(d.estimate);let result;
+        do{result=steps.next()}while(!result.done);
+        postMessage(result.value);return;
+    }
     if(d.cfg){rx=new RelayReceiver(d.cfg,p=>postMessage({packet:p}),y=>postMessage({symbol:{m:y.m,preview:y.preview,points:y.points,snr:y.snr,delay:y.delay,band:y.band,response:y.response}}));return}
     if(d.x)rx.push(d.x);else rx.flush();
     const f=rx.fr;
