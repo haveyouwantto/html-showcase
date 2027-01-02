@@ -2157,6 +2157,7 @@ async function devices(){
     }catch{} // Input labels require microphone permission on some browsers.
 }
 $('refresh').onclick=devices;
+const inputFrames=8192; // About 171 ms at 48 kHz.
 async function listen(job){
     if(!navigator.mediaDevices?.getUserMedia)throw Error('Microphone access requires HTTPS or localhost. You can still open audio.');
     const audio={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
@@ -2167,7 +2168,7 @@ async function listen(job){
     attachReceiver(job);const ctx=job.ctx;job.input=ctx.createMediaStreamSource(stream);job.input.connect(analyser(job));
     const push=x=>{if(job!==run)return;try{job.rx.push(x)}catch(e){finish(job,e.message,true)}};
     if(ctx.audioWorklet){
-        const src=`class Capture extends AudioWorkletProcessor {constructor(){super();this.a=new Float32Array(2048);this.p=0}process(inputs){const x=inputs[0][0];if(x)for(const v of x){this.a[this.p++]=v;if(this.p===this.a.length){this.port.postMessage(this.a,[this.a.buffer]);this.a=new Float32Array(2048);this.p=0}}return true}}registerProcessor('relay-input',Capture)`;
+        const src=`class Capture extends AudioWorkletProcessor {constructor(){super();this.a=new Float32Array(${inputFrames});this.p=0}process(inputs){const x=inputs[0][0];if(x)for(const v of x){this.a[this.p++]=v;if(this.p===this.a.length){this.port.postMessage(this.a,[this.a.buffer]);this.a=new Float32Array(${inputFrames});this.p=0}}return true}}registerProcessor('relay-input',Capture)`;
         const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
         try{
             await ctx.audioWorklet.addModule(url);
@@ -2181,7 +2182,7 @@ async function listen(job){
         }finally{URL.revokeObjectURL(url)}
     }
     if(!job.node){
-        job.node=ctx.createScriptProcessor(4096,1,1);
+        job.node=ctx.createScriptProcessor(inputFrames,1,1);
         job.node.onaudioprocess=e=>push(e.inputBuffer.getChannelData(0));
     }
     // Both capture nodes produce silence; never monitor microphone audio to speakers.
@@ -2191,7 +2192,7 @@ async function listen(job){
 $('go').onclick=async()=>{
     if(run||(!receiving&&!file))return;const job=begin(receiving?'rx':'tx');
     try{
-        const ctx=job.ctx=new AudioContext({sampleRate:48000});await ctx.resume();if(job!==run)return;
+        const ctx=job.ctx=new AudioContext({sampleRate:48000,latencyHint:'playback'});await ctx.resume();if(job!==run)return;
         stayAwake(job);
         if(receiving){await listen(job);return}
         job.tx=sender(false);job.finite=Number.isFinite(job.tx.ps.maxData);controls();
@@ -2236,7 +2237,7 @@ async function saveWave(){
 }
 async function openAudio(f){
     if(!f||run)return;const job=begin('read');try{
-        const ctx=job.ctx=new AudioContext({sampleRate:48000});attachReceiver(job);status('Opening recording…');
+        const ctx=job.ctx=new AudioContext({sampleRate:48000,latencyHint:'playback'});attachReceiver(job);status('Opening recording…');
         const clip=await ctx.decodeAudioData(await f.arrayBuffer());if(run!==job)return;
         const x=clip.getChannelData(0);const before=job.meter.count;
         for(let i=0;i<x.length;i+=65536){if(job!==run)return;await job.rx.push(x.subarray(i,i+65536));if(job!==run)return;job.elapsed=Math.min(x.length,i+65536)/clip.sampleRate;telemetry(job);await yieldUi()}
