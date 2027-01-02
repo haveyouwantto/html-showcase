@@ -64,6 +64,7 @@
 <details><summary>Fountain &amp; audio settings</summary><div class="settings"><label>Interleaving<select id="depth"><option selected>Off</option><option>4 symbols</option><option>8 symbols</option><option>16 symbols</option></select></label><label>Block size<select id="length"><option value="0">Automatic</option><option value="64">64 bytes</option><option value="96">96 bytes</option><option value="128">128 bytes</option><option value="255">255 bytes</option></select></label><label>Redundancy ×<input id="red" type="number" min="1" step="0.5" placeholder="Unlimited"></label><label>Volume <output id="level">65%</output><input type="range" id="volume" min="0" max="100" value="65"></label></div><small>Blank means continuous broadcast or 1.5× for WAV export.</small></details></div>
 <div id="rx" hidden><div class="line"><label for="mic">Microphone</label><button class="link" id="refresh">Refresh inputs</button></div><select id="mic"><option value="">System default</option></select><label class="field">Receive channel<select id="rxMode"><option value="auto">Auto scan</option><option value="manual">Manual</option></select></label>
 <div id="rxTuning" hidden><div class="settings"><label>Center frequency (Hz)<input id="rxFrequency" type="number" inputmode="numeric" step="100" value="1800" min="1100" max="19100" required></label><label>Bandwidth<select id="rxBandwidth"></select></label></div></div>
+<label class="field">Receiver profile<select id="rxProfile"><option value="lightweight">Lightweight</option><option value="balanced" selected>Balanced</option><option value="maximum">Maximum recovery</option></select></label>
 <input type="file" id="recording" accept="audio/*,.wav" hidden><div class="results" id="results"></div></div>
 <div class="actions"><button class="primary" id="go" disabled><svg><use href="#wave"/></svg><span id="goLabel">Broadcast</span></button><button class="secondary" id="wav">Save WAV</button><button hidden class="primary stop" id="stop">■　Stop</button></div>
 <div class="line status"><span id="message" role="status">Choose a file to begin</span><span id="count"></span></div></section>
@@ -1075,11 +1076,11 @@ function encodeBlock(payload,m){
     const word=ldpcEncode(code,ftnBytesToBits(data));
     return Uint8Array.from({length:m.bits},(_,i)=>word[i%word.length]);
 }
-function decodeBlock(soft,m){
+function decodeBlock(soft,m,iterations){
     const code=ldpcCode(m.rate),llr=new Float32Array(code.n);
     for(let i=0;i<soft.length;i++)llr[i%code.n]+=soft[i];
     for(let i=0;i<llr.length;i++)llr[i]=Math.max(-30,Math.min(30,llr[i]));
-    const result=ldpcDecode(code,llr),data=new Uint8Array(code.k/8);
+    const result=ldpcDecode(code,llr,iterations),data=new Uint8Array(code.k/8);
     for(let i=0;i<code.k;i++)data[i>>3]|=result.bits[i]<<(7-i%8);
     const end=data.length-2,ok=result.ok&&crc16(data,0,end)===((data[end]<<8)|data[end+1]);
     return {ok,data:data.subarray(0,end)};
@@ -1207,7 +1208,8 @@ class FountainTx {
     }
 }
 class MainServiceChannel {
-    constructor(onPacket){
+    constructor(onPacket,iterations=40){
+        this.iterations=iterations;
         this.packets=new FountainDeframer(p=>{if(p.size>0&&p.size<=67108864&&p.L>=64)onPacket(p)});
         this.stats={ok:0,bad:0,bytes:0};this.reset();
     }
@@ -1236,7 +1238,7 @@ class MainServiceChannel {
         const block=this.blocks.get(this.next);this.blocks.delete(this.next);this.next++;
         // Too little arrived to carry the data, as when joining part-way.
         if(!block||block.count<(m.bytes+2)*8){this.packets.reset();return}
-        const result=decodeBlock(block.soft,m);
+        const result=decodeBlock(block.soft,m,this.iterations);
         if(!result.ok){this.stats.bad++;this.packets.reset();return}
         this.stats.ok++;this.stats.bytes+=result.data.length;
         for(const bit of ftnBytesToBits(result.data))this.packets.feed(bit);
@@ -1253,7 +1255,8 @@ class MainServiceChannel {
 class RelayReceiver {
     constructor(cfg,onPacket,onSymbol=()=>{}){
         this.manualBand=cfg.manualBand;this.cfg=cfg;this.onSymbol=onSymbol;this.known=ofdmKnown(cfg);
-        this.msc=new MainServiceChannel(onPacket);
+        this.profile=['lightweight','maximum'].includes(cfg.rxProfile)?cfg.rxProfile:'balanced';
+        this.msc=new MainServiceChannel(onPacket,this.profile==='lightweight'?15:40);
         this.rs=cfg.devFs&&cfg.devFs!==cfg.fs?new OfdmResampler(cfg.devFs,cfg.fs):null;
                 this.fft = new OfdmFFT(cfg.N);
         this.re = new Float64Array(cfg.N);
@@ -1320,12 +1323,12 @@ class RelayReceiver {
         const cfg=this.cfg=ofdmConfig(OFDM_FS,fc,bw,false,short);
         this.known=ofdmKnown(cfg);
         const table=ks=>ofdmWienerTables(cfg.nCar,ks,cfg.df,.028,.008,12);
-        // [bulk offset s, delay width s]: compact room, later echoes, long reverberation
-        const windows=[[0,.028],[.01,.034],[.03,.085],[.022,.052],[.038,.08]];
-        const grid=refs=>{refs.sort((a,b)=>a-b);return {refs,tables:windows.map(([at,T])=>({at,...ofdmWienerTables(cfg.nCar,refs,cfg.df,T,.008,12)}))}};
-        const dense=grid([...cfg.pilotPh.flat(),...cfg.sync,...cfg.metaIdx]);
-        this.grids=cfg.pilotPh.map(pil=>({pil,first:table(pil),dense,
-            single:grid([...pil,...cfg.sync,...cfg.metaIdx])}));
+        // Keep the wider pilot-only estimate for header detection. Equalize
+        // payloads with the current symbol's references and a 2 ms delay model.
+        this.grids=cfg.pilotPh.map(pil=>{
+            const refs=[...pil,...cfg.sync,...cfg.metaIdx].sort((a,b)=>a-b);
+            return {pil,first:table(pil),refs,...ofdmWienerTables(cfg.nCar,refs,cfg.df,.002,.008,12)};
+        });
     }
     // Robust 50 Hz slices cover the half-step edges of a 900 Hz signal.
     scan(ar,ai,L){
@@ -1370,7 +1373,7 @@ class RelayReceiver {
     _acquireStep(){
         if(this.start+this.len-this.searchPos<this.ACQ_L)return false;
         if(!this._cpSearch()){this.searchPos+=this.ACQ_L-this.cfg.N-this.cfg.symLen;return true}
-        this.fr={tau:this.acq.tauA,delta:this.acq.delta,bad:0,index:null,applied:0,prev:null,older:null};
+        this.fr={tau:this.acq.tauA,delta:this.acq.delta,bad:0,index:null,applied:0,prev:null};
         this.state='probe';return true;
     }
         // Cyclic-prefix correlation on the analytic signal, folded over the symbol period.
@@ -1484,16 +1487,16 @@ class RelayReceiver {
 
         // ------------------------------------------------------------------ windowing
     // take N samples starting at (fractional) position wstart with spacing `spacing`, FFT, return carriers
-    _window(wstart, spacing) {
+    _window(wstart, spacing, offsets=null) {
         const cfg = this.cfg, N = cfg.N, re = this.re, im = this.im;
         const base = wstart - this.start;
-        if (Math.abs(spacing - 1) < 1e-9 && Math.abs(base - Math.round(base)) < 1e-9) {
+        if (!offsets && Math.abs(spacing - 1) < 1e-9 && Math.abs(base - Math.round(base)) < 1e-9) {
             const b0 = Math.round(base);
             for (let n = 0; n < N; n++) { re[n] = this.buf[b0 + n]; im[n] = 0; }
         } else {
             const itab = this.itab, PH = this.PH, buf = this.buf;
             for (let n = 0; n < N; n++) {
-                const p = base + n * spacing;
+                const p = base + n * spacing + (offsets ? offsets[n] : 0);
                 const i0 = Math.floor(p);
                 const fr = p - i0;
                 const q = Math.round(fr * PH);
@@ -1605,6 +1608,90 @@ class RelayReceiver {
         if(Math.abs(shift)>1.5||Math.abs(fromSlope-shift)>2.5)return null;
         return shift;
     }
+    // The selected window leaves its full spectrum in re/im for header probing.
+    // Do not change the slow clock loop or predict a format during acquisition.
+    symbolWindow(start,spacing){
+        const f=this.fr;
+        if(!this.locked||!f.meta||f.index===null){this._window(start,spacing);return}
+        const phase=f.index&1,cp={score:0,error:0};
+        if(this.profile==='balanced'){
+            let best=-Infinity,ppm=0,last=0;
+            const test=d=>{
+                last=d;
+                const y=this._window(start,spacing+d/1e6);
+                const o=this.measure(y,phase,cp,true);
+                this.header(o);this.accept(o,{...f.meta,index:f.index});
+                if(o.snr>best){best=o.snr;ppm=d}
+            };
+            test(0);
+            if(best>20)return;
+            for(const d of [-20,20,-40,40])test(d);
+            for(const step of [10,5]){const center=ppm;test(center-step);test(center+step)}
+            if(last!==ppm)this._window(start,spacing+ppm/1e6);
+            return;
+        }
+        const harmonics=this.profile==='maximum'?6:0;
+        const offsets=this.offsets??=new Float64Array(this.cfg.N);
+        offsets.fill(0);
+        let y=this._window(start,spacing);
+        for(let pass=0;pass<(harmonics?2:1);pass++){
+            const o=this.measure(y,phase,cp,true);
+            if(o.coherence<.25)break;
+            this.fitTiming(o,offsets,harmonics);
+            y=this._window(start,spacing,offsets);
+        }
+    }
+    // Fit a centered clock ramp and optional sine/cosine terms by minimizing
+    // changes between adjacent delay-corrected pilots. Offsets are in samples.
+    fitTiming(o,offsets,H){
+        const {N,kLo}=o.c,ps=o.g.pil,scale=2*Math.PI/N,D=1+2*H;
+        const R=this.re,I=this.im,ar=this.fitR??=new Float64Array(N),ai=this.fitI??=new Float64Array(N);
+        // Differentiate in frequency, then multiply by a ramp in time.
+        for(let i=0;i<N;i++){
+            const w=scale*(i>N/2?i-N:i)/N;
+            ar[i]=-w*I[i];ai[i]=w*R[i];
+        }
+        this.fft.transform(ar,ai,true);
+        for(let i=0;i<N;i++){ar[i]*=i/N-.5;ai[i]=0}
+        this.fft.transform(ar,ai,false);
+        const rr=new Float64Array(D+1),ii=rr.slice(),prevR=rr.slice(),prevI=rr.slice(),u=rr.slice(),v=rr.slice();
+        const A=Array.from({length:D},()=>new Float64Array(D+1));
+        for(let j=0;j<ps.length;j++){
+            const k=ps[j],b=kLo+k,angle=scale*k*o.delay;
+            const cs=Math.cos(angle)*o.sign[k],sn=Math.sin(angle)*o.sign[k];
+            rr[0]=ar[b];ii[0]=ai[b];rr[D]=-R[b];ii[D]=-I[b];
+            // Harmonic modulation shifts the derivative by ±h FFT bins.
+            for(let h=1;h<=H;h++){
+                const l=b-h,r=b+h,lr=-I[l]*l*scale*.5,li=R[l]*l*scale*.5;
+                const hr=-I[r]*r*scale*.5,hi=R[r]*r*scale*.5;
+                rr[2*h-1]=lr+hr;ii[2*h-1]=li+hi;rr[2*h]=li-hi;ii[2*h]=hr-lr;
+            }
+            for(let a=0;a<=D;a++){
+                const p=rr[a]*cs-ii[a]*sn,q=ii[a]*cs+rr[a]*sn;
+                u[a]=p-prevR[a];v[a]=q-prevI[a];prevR[a]=p;prevI[a]=q;
+            }
+            if(j)for(let a=0;a<D;a++)for(let b=a;b<=D;b++)A[a][b]+=u[a]*u[b]+v[a]*v[b];
+        }
+        // Regularize the symmetric normal equations before elimination.
+        for(let i=0;i<D;i++){
+            A[i][i]=A[i][i]*1.01+1e-12;
+            for(let j=0;j<i;j++)A[i][j]=A[j][i];
+        }
+        for(let i=0;i<D;i++)for(let j=i+1;j<D;j++){
+            const g=A[j][i]/A[i][i];
+            for(let k=i;k<=D;k++)A[j][k]-=g*A[i][k];
+        }
+        const coef=new Float64Array(D);
+        for(let i=D-1;i>=0;i--){
+            let z=A[i][D];
+            for(let j=i+1;j<D;j++)z-=coef[j]*A[i][j];
+            coef[i]=z/A[i][i];
+        }
+        ar.fill(0);ai.fill(0);
+        for(let h=1;h<=H;h++){ar[h]=coef[2*h-1];ai[h]=-coef[2*h]}
+        if(H)this.fft.transform(ar,ai,true);
+        for(let i=0;i<N;i++)offsets[i]+=Math.max(-1.5,Math.min(1.5,coef[0]*(i/N-.5)+ar[i]));
+    }
     _trackStep(){
         const f=this.fr,c=this.cfg;
         if(this.start+this.len<this._need(f.tau,f.delta))return false;
@@ -1616,7 +1703,7 @@ class RelayReceiver {
             if(this.start+this.len<this._need(f.tau+jump,f.delta))return false;
             f.tau+=jump;cp.error-=jump;f.applied+=jump;
         }
-        this._window(this._winStart(f.tau,f.delta),1+f.delta);
+        this.symbolWindow(this._winStart(f.tau,f.delta),1+f.delta);
         let obs=null;
         // The header spans an even/odd pair, so look at the previous symbol too.
         const spectrum={re:this.re.slice(),im:this.im.slice()},before=f.spectrum;f.spectrum=spectrum;
@@ -1667,8 +1754,8 @@ class RelayReceiver {
         }
         // One-symbol lookahead for data only. Clock loops remain causal.
         const prev=f.prev;
-        if(prev?.m)this.deliver(prev,f.older,obs);
-        f.older=prev;f.prev=obs;
+        if(prev?.m)this.deliver(prev);
+        f.prev=obs;
         const oldDelta=f.delta;let shift=0;
         // A weak prediction can carry data, but cannot steer timing or renew lock.
         const reliable=obs?.decoded||(this.locked&&obs?.confidence>.52&&obs.coherence>.35);
@@ -1699,7 +1786,7 @@ class RelayReceiver {
         const {amb,delta:estimate}=this.acq,tries=f.tries||0;
         if(!this.locked&&f.bad>=4&&amb<4e-4&&tries<2){
             f.tries=tries+1;f.delta=estimate+(tries?-amb:amb);
-            f.bad=0;f.prev=f.older=null;f.spectrum=null;
+            f.bad=0;f.prev=null;f.spectrum=null;
             f.tau=this.acq.tauA;return true;
         }
         // A usable weak prediction buys extra time, not an indefinite lock.
@@ -1717,8 +1804,8 @@ class RelayReceiver {
     }
     flush(){
         const f=this.fr;
-        if(f?.prev?.m)this.deliver(f.prev,f.older,null);
-        if(f)f.prev=f.older=null;
+        if(f?.prev?.m)this.deliver(f.prev);
+        if(f)f.prev=null;
         this.msc.flush();
     }
     // Channel at the header carriers, and what they say about each header bit.
@@ -1756,18 +1843,20 @@ class RelayReceiver {
         c.sync.forEach((k,i)=>sign[k]=known.sync[ph][i]);
         o.m=m;o.energy=energy;o.snr=10*Math.log10((energy+1e-24)/(err+1e-24));
     }
-    // Align both neighbouring symbols in the current symbol's delay/phase
-    // coordinates. Derotated channels differ by a scalar for a static path.
-    align(o,p){
-        if(!p||p.c!==o.c||p.ph===o.ph||p.legacy||p.confidence<.55)return null;
-        let r=0,i=0,a=0,b=0;
-        o.c.sync.forEach((k,j)=>{
-            const s=o.known.sync[o.ph][j]*o.known.sync[p.ph][j];
-            r+=s*(o.re[k]*p.re[k]+o.im[k]*p.im[k]);i+=s*(o.im[k]*p.re[k]-o.re[k]*p.im[k]);
-            a+=o.re[k]**2+o.im[k]**2;b+=p.re[k]**2+p.im[k]**2;
-        });
-        if(!(r*r+i*i>.5*a*b&&a<4*b&&b<4*a))return null;
-        return [r/b,i/b];
+    // Prefix sums of adjacent pilot disagreement and power provide a local
+    // reliability estimate without trusting tentative constellation decisions.
+    pilotWeights({c,g,re,im,sign}){
+        const error=new Float64Array(c.nCar+1),power=new Float64Array(c.nCar+1);
+        for(let j=1;j<g.pil.length;j++){
+            const k=g.pil[j],l=g.pil[j-1],s=sign[k]*sign[l];
+            error[k+1]=.5*((re[k]-s*re[l])**2+(im[k]-s*im[l])**2);
+            power[k+1]=re[k]**2+im[k]**2;
+        }
+        for(let k=1;k<=c.nCar;k++){error[k]+=error[k-1];power[k]+=power[k-1]}
+        return k=>{
+            const l=Math.max(0,k-170),r=Math.min(c.nCar,k+170);
+            return Math.min(700,Math.max(1,(power[r]-power[l])/(error[r]-error[l]+1e-16)-1));
+        };
     }
     // Second pass: every confidently decided carrier becomes an extra channel
     // reference, smoothed over its neighbours. No payload knowledge is needed.
@@ -1813,55 +1902,42 @@ class RelayReceiver {
             R[k]*=scale;I[k]*=scale;
         }
     }
-    deliver(o,prev,next){
+    deliver(o){
         const {m,c,g,ph,re,im,sign,energy,snr,delay}=o;
         const map=c,bpc=OFDM_MODS[m.mod].bpc;
         const mask=ofdmLfsr(0x55AA55+7919*(m.index+1),map.nData*bpc);
         const dec=[0,0],points=[],soft=new Float32Array(map.nData*bpc),sv=new Float32Array(16);
         const real=new Float64Array(c.nCar),imag=new Float64Array(c.nCar);
-        const a=this.align(o,prev),b=this.align(o,next);
-        let grid=g.single;
+        const {refs,M,idx,w}=g;
         const R=new Float64Array(c.nCar),I=new Float64Array(c.nCar);
-        for(const k of grid.refs){R[k]=re[k]*sign[k];I[k]=im[k]*sign[k]}
-        if(a&&b){
-            for(const k of prev.g.pil){
-                R[k]=.5*prev.sign[k]*(prev.re[k]*a[0]-prev.im[k]*a[1]+next.re[k]*b[0]-next.im[k]*b[1]);
-                I[k]=.5*prev.sign[k]*(prev.im[k]*a[0]+prev.re[k]*a[1]+next.im[k]*b[0]+next.re[k]*b[1]);
+        for(const k of refs){R[k]=re[k]*sign[k];I[k]=im[k]*sign[k]}
+        this.suppressSpikes(refs,R,I);
+        for(let k=0;k<c.nCar;k++){
+            let x=0,y=0;
+            for(let j=k*M;j<(k+1)*M;j++){
+                const q=refs[idx[j]];x+=w[j]*R[q];y+=w[j]*I[q];
             }
-            grid=g.dense;this.stats.temporal++;
+            real[k]=x;imag[k]=y;
         }
-        this.suppressSpikes(grid.refs,R,I);
-        // Keep the window whose estimate puts the data closest to the constellation.
-        let best=Infinity,first=true;const hr_=new Float64Array(c.nCar),hi_=new Float64Array(c.nCar),bits=new Uint8Array(16),near=[0,0];
-        for(const {M,idx,w,at} of grid.tables){
-            const step=2*Math.PI*c.df*at,Rr=R.slice(),Ri=I.slice();
-            for(const q of grid.refs){const cs=Math.cos(step*q),sn=Math.sin(step*q);Rr[q]=R[q]*cs-I[q]*sn;Ri[q]=R[q]*sn+I[q]*cs;}
-            for(let k=0;k<c.nCar;k++){
-                let x=0,y=0;for(let j=k*M;j<(k+1)*M;j++){const q=grid.refs[idx[j]];x+=w[j]*Rr[q];y+=w[j]*Ri[q];}
-                const cs=Math.cos(step*k),sn=Math.sin(step*k);hr_[k]=x*cs+y*sn;hi_[k]=y*cs-x*sn;
-            }
-            let err=0;
-            for(const k of map.dataPh[ph]){
-                const d=hr_[k]*hr_[k]+hi_[k]*hi_[k]+1e-24+energy*1e-7;
-                const x=(re[k]*hr_[k]+im[k]*hi_[k])/d,y=(im[k]*hr_[k]-re[k]*hi_[k])/d;
-                ofdmDemapSymbol(m.mod,x,y,bits,0,near);
-                err+=Math.min(1,(x-near[0])**2+(y-near[1])**2);
-            }
-            if(first||err<best){best=first?err*0.8:err;first=false;real.set(hr_);imag.set(hi_);}
-        }
-        this.refine(map,ph,m.mod,re,im,real,imag,energy);
+        const bits=new Uint8Array(16),light=this.profile==='lightweight';
+        if(!light)this.refine(map,ph,m.mod,re,im,real,imag,energy);
+        const weight=light||o.preview?null:this.pilotWeights(o);
         for(let u=0;u<map.nData;u++){
             const k=map.dataPh[ph][map.perm[u]],hr=real[k],hi=imag[k];
             const d=hr*hr+hi*hi+1e-24+energy*1e-7;
             const a=(re[k]*hr+im[k]*hi)/d,b=(im[k]*hr-re[k]*hi)/d;
-            ofdmDemapSymbol(m.mod,a,b,bits,0,dec);points.push([a,b]);
+            points.push([a,b]);
             if(o.preview)continue;
-            // Running noise estimate per carrier, from the distance to the decision.
-            if(!this.noise||this.noise.length!==c.nCar)this.noise=new Float64Array(c.nCar).fill(-1);
-            const e=d*((a-dec[0])**2+(b-dec[1])**2);
-            this.noise[k]=this.noise[k]<0?e:.9*this.noise[k]+.1*e;
-            let sum=0,count=0;for(let q=Math.max(0,k-3);q<=Math.min(c.nCar-1,k+3);q++)if(this.noise[q]>=0){sum+=this.noise[q];count++}
-            softBits(m.mod,a,b,d/(sum/count+1e-12),sv,0);
+            if(weight)softBits(m.mod,a,b,weight(k),sv,0);
+            else{
+                ofdmDemapSymbol(m.mod,a,b,bits,0,dec);
+                if(this.noise?.length!==c.nCar)this.noise=new Float64Array(c.nCar).fill(-1);
+                const e=d*((a-dec[0])**2+(b-dec[1])**2);
+                this.noise[k]=this.noise[k]<0?e:.9*this.noise[k]+.1*e;
+                let sum=0,count=0;
+                for(let q=Math.max(0,k-3);q<=Math.min(c.nCar-1,k+3);q++)if(this.noise[q]>=0){sum+=this.noise[q];count++}
+                softBits(m.mod,a,b,d/(sum/count+1e-12),sv,0);
+            }
             for(let j=0;j<bpc;j++){const i=u*bpc+j;soft[i]=mask[i]?-sv[j]:sv[j]}
         }
         if(!o.preview)this.msc.push(m,soft);
@@ -1912,7 +1988,7 @@ function setMcs(m,band=tuned){
     $('delay').textContent=m?(m.depth===1?'Off':m.depth+' sym'):'Auto';if(!receiving)$('rate').textContent=m?netRate(m,band)+' bps':'—';
 }
 function controls(){
-    for(const id of ['send','receive','drop','red','length','mic','refresh','rxMode','rxFrequency','rxBandwidth','frequency','bandwidth','gi'])$(id).disabled=!!run;
+    for(const id of ['send','receive','drop','red','length','mic','refresh','rxProfile','rxMode','rxFrequency','rxBandwidth','frequency','bandwidth','gi'])$(id).disabled=!!run;
     for(const id of ['profile','depth'])$(id).disabled=!!run&&run.kind!=='tx';
     $('go').disabled=$('wav').disabled=receiving?!!manualBand()&&!$('rxFrequency').validity.valid:!file||!$('frequency').validity.valid;
     $('stop').hidden=!run;$('go').hidden=$('wav').hidden=!!run;
@@ -2124,7 +2200,7 @@ function attachReceiver(job){
     job.meterStart=performance.now();
     job.meter=new ValidRate(10);
     $('rateLabel').textContent='Speed';$('rate').textContent=size(0)+'/s';
-    job.rx=new ReceiverHost({...cfg,manualBand:manualBand(),devFs:job.ctx.sampleRate},p=>acceptPacket(job,p),symbol=>{
+    job.rx=new ReceiverHost({...cfg,rxProfile:$('rxProfile').value,manualBand:manualBand(),devFs:job.ctx.sampleRate},p=>acceptPacket(job,p),symbol=>{
         job.current=symbol;observe(symbol.response);setMcs(symbol.m,symbol.band);$('quality').textContent=symbol.preview?'—':symbol.snr.toFixed(1)+' dB';
     },message=>finish(job,message,true));
 }
@@ -2544,7 +2620,7 @@ function draw(time){
 }
 // Persist controls only. Microphones become available asynchronously.
 let preferredMic='';
-const rxFields=['rxMode','rxBandwidth','rxFrequency','mic'];
+const rxFields=['rxProfile','rxMode','rxBandwidth','rxFrequency','mic'];
 const txFields=['gi','bandwidth','frequency','profile','depth','length','red','volume'];
 const controlKey=id=>(rxFields.includes(id)?'relay.rx.':'relay.tx.')+id;
 function restoreControls(){
