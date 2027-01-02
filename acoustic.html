@@ -1859,7 +1859,13 @@ const $=id=>document.getElementById(id),canvas=$('scope'),pen=canvas.getContext(
 let file=null,receiving=false,run=null,view=0,ticket=0;
 const setting=()=>format($('profile').selectedIndex,$('depth').selectedIndex);
 const duration=t=>Math.floor(t/60)+':'+String(Math.floor(t)%60).padStart(2,'0');
-const size=n=>n<1024?Math.round(n)+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+const threeDigits=new Intl.NumberFormat('en-US',{minimumSignificantDigits:3,maximumSignificantDigits:3,useGrouping:false});
+const sizeUnits=['B','KB','MB','GB','TB','PB','EB'];
+function size(n){
+    let unit=0;
+    while(n>=1024&&unit<sizeUnits.length-1){n/=1024;unit++}
+    return (Number.isInteger(n)?n:threeDigits.format(n))+' '+sizeUnits[unit];
+}
 const blockLength=()=>+$('length').value||autoLength(file?.bytes.length||0);
 function status(msg,error=false){$('message').textContent=msg;$('message').classList.toggle('error',error)}
 let tuned=cfg;
@@ -1913,7 +1919,7 @@ function mode(rx){
     $('goLabel').textContent=rx?'Start listening':'Broadcast';$('wav').textContent=rx?'Open audio':'Save WAV';
     $('qualityLabel').textContent=rx?'Signal (SNR)':'Source blocks';$('packetLabel').textContent=rx?'Valid pieces':'Droplets';
     $('rateLabel').textContent=rx?'Speed':'MSC rate';
-    if(rx)$('rate').textContent='0 B/s';
+    if(rx)$('rate').textContent=size(0)+'/s';
     $('seconds').textContent='0:00';$('packets').textContent='0';$('count').textContent='';
     update();if(rx)devices();
 }
@@ -2103,7 +2109,7 @@ class ReceiverHost{
 function attachReceiver(job){
     job.meterStart=performance.now();
     job.meter=new ValidRate(10);
-    $('rateLabel').textContent='Speed';$('rate').textContent='0 B/s';
+    $('rateLabel').textContent='Speed';$('rate').textContent=size(0)+'/s';
     job.rx=new ReceiverHost({...cfg,manualBand:manualBand(),devFs:job.ctx.sampleRate},p=>acceptPacket(job,p),symbol=>{
         job.current=symbol;observe(symbol.response);setMcs(symbol.m,symbol.band);$('quality').textContent=symbol.preview?'—':symbol.snr.toFixed(1)+' dB';
     },message=>finish(job,message,true));
@@ -2136,7 +2142,7 @@ function finish(job,text,error=false){
     if(job.node?.port)job.node.port.onmessage=null;
     for(const node of [job.node,job.input,job.analyser,job.gain])node?.disconnect();
     job.ctx?.close().catch(()=>{});
-    if(job.kind==='rx')$('rate').textContent='0 bps';
+    if(job.kind==='rx')$('rate').textContent=size(0)+'/s';
     controls();status(text,error);$('count').textContent='';
 }
 function analyser(job){
@@ -2187,7 +2193,7 @@ function pump(job){
     }catch(e){finish(job,e.message,true)}
 }
 async function devices(){
-    try{const inputs=await navigator.mediaDevices.enumerateDevices(),el=$('mic'),old=el.value;
+    try{const inputs=await navigator.mediaDevices.enumerateDevices(),el=$('mic'),old=preferredMic;
         el.replaceChildren(new Option('System default',''));for(const item of inputs)if(item.kind==='audioinput'&&item.deviceId&&item.deviceId!=='default')el.add(new Option(item.label||'Microphone '+el.length,item.deviceId));
         if([...el.options].some(o=>o.value===old))el.value=old;
     }catch{} // Input labels require microphone permission on some browsers.
@@ -2512,38 +2518,49 @@ function draw(time){
         if(live&&fftScale.ready){c.textAlign='right';c.fillText(`${Math.round(fftScale.low)} to ${Math.round(fftScale.high)} dB`,w-18,top-9)}
     }else c.fillText(receiving?(run?.current?.preview?'Estimated I/Q':'Received I/Q'):'Transmitted I/Q',w/2,bottom+13);
 }
-// Persist only transmitter controls, never the selected file or its contents.
+// Persist controls only. Microphones become available asynchronously.
+let preferredMic='';
+const rxFields=['rxMode','rxBandwidth','rxFrequency','mic'];
 const txFields=['gi','bandwidth','frequency','profile','depth','length','red','volume'];
-const txKey=id=>'relay.tx.'+id;
-function restoreTx(){
-    for(const id of txFields){
+const controlKey=id=>(rxFields.includes(id)?'relay.rx.':'relay.tx.')+id;
+function restoreControls(){
+    for(const id of [...txFields,...rxFields]){
         const el=$(id);let value;
-        try{value=localStorage.getItem(txKey(id))}catch{break}
+        try{value=localStorage.getItem(controlKey(id))}catch{break}
         if(value===null)continue;
+        if(id==='mic'){preferredMic=value;continue}
         if(el.tagName==='SELECT'){
             if([...el.options].some(o=>o.value===value))el.value=value;
-        }else if(id==='frequency'){
+        }else if(id==='frequency'||id==='rxFrequency'){
             if(Number.isInteger(+value/100)&&+value>0&&+value<=topHz)el.value=value;
         }else if(id==='volume'){
             if(value!==''&&Number.isInteger(+value)&&+value>=0&&+value<=100)el.value=value;
         }else if(value===''||(Number.isFinite(+value)&&+value>=1))el.value=value;
     }
     tuneInput(true);
+    $('rxTuning').hidden=!manualBand();
+    tuneInput(true,true);
     $('level').textContent=$('volume').value+'%';
 }
-function saveTx(event){
+function saveControl(event){
     const id=event.target.id;
-    if(!txFields.includes(id))return;
+    if(!txFields.includes(id)&&!rxFields.includes(id))return;
+    if(id==='mic')preferredMic=event.target.value;
     // Changing bandwidth may also clamp the centre frequency.
-    for(const key of id==='bandwidth'?['bandwidth','frequency']:[id]){
+    const keys=[id];
+    if(id==='bandwidth')keys.push('frequency');
+    if(id==='rxBandwidth')keys.push('rxFrequency');
+    for(const key of keys){
         const el=$(key);
         if(!el.validity.valid)continue;
-        try{localStorage.setItem(txKey(key),el.value)}catch{/* Storage may be disabled. */}
+        try{localStorage.setItem(controlKey(key),el.value)}catch{/* Storage may be disabled. */}
     }
 }
-$('tx').addEventListener('input',saveTx);
-$('tx').addEventListener('change',saveTx);
-restoreTx();
+for(const panel of ['tx','rx']){
+    $(panel).addEventListener('input',saveControl);
+    $(panel).addEventListener('change',saveControl);
+}
+restoreControls();
 mode(false);
 requestAnimationFrame(draw);
 </script></body></html>
